@@ -1,0 +1,42 @@
+<%- include('../partials/header', { pageTitle: (action === 'add' ? 'Add' : 'Edit') + ' Student', bodyClass: 'layout-admin', active: 'students' }) %>
+<%- include('../partials/alerts') %>
+
+<section class="page-content">
+    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
+    <div class="form-card">
+        <div class="form-header">
+            <div>
+                <p class="eyebrow">People</p>
+                <h1><%= action === 'add' ? 'Add Student' : 'Edit Student' %></h1>
+            </div>
+        </div>
+        <form action="/admin/students/<%= action === 'add' ? 'add' : 'edit/' + student.student_id %>" method="POST" class="stacked-form">
+            <% if (action === 'edit') { %>
+                <input type="hidden" name="user_id" value="<%= student.user_id %>">
+            <% } %>
+
+            <label class="form-label" for="username">Username</label>
+            <input type="text" id="username" name="username" class="input-control" value="<%= student.username || '' %>" required>
+
+            <% if (action === 'add') { %>
+                <label class="form-label" for="password">Temporary Password</label>
+                <input type="password" id="password" name="password" class="input-control" required>
+            <% } else { %>
+                <p class="form-hint">Use the reset button on the student list to issue a new password.</p>
+            <% } %>
+
+            <label class="form-label" for="course">Course</label>
+            <input type="text" id="course" name="course" class="input-control" value="<%= student.course || '' %>" required>
+
+            <label class="form-label" for="year_level">Year Level</label>
+            <input type="number" id="year_level" name="year_level" class="input-control" value="<%= student.year_level || '' %>" required min="1" max="5">
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary"><%= action === 'add' ? 'Create Student' : 'Save Changes' %></button>
+                <a href="/admin/students" class="btn btn-ghost">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<%- include('../partials/footer') %>

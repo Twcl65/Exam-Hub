@@ -1,5 +1,14 @@
 const pool = require('../config/db');
 
+// Helper to get student_id from user_id
+const getStudentId = async (userId) => {
+    const [students] = await pool.query('SELECT student_id FROM students WHERE user_id = ?', [userId]);
+    if (students.length > 0) {
+        return students[0].student_id;
+    }
+    return null;
+};
+
 // POST /results
 const calculateAndPostResult = async (req, res) => {
     const { student_id, exam_id } = req.body;
@@ -58,8 +67,11 @@ const calculateAndPostResult = async (req, res) => {
 const getResultsByStudent = async (req, res) => {
     const { student_id } = req.params;
 
-    if (req.user.role !== 'admin' && req.user.userId.toString() !== student_id) {
-        return res.status(403).json({ message: 'Access Denied' });
+    if (req.user.role !== 'head') {
+        const currentStudentId = await getStudentId(req.user.userId);
+        if (currentStudentId !== parseInt(student_id)) {
+            return res.status(403).json({ message: 'Access Denied' });
+        }
     }
 
     try {

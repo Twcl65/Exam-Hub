@@ -1,95 +1,435 @@
-<%- include('../partials/header') %>
-<%- include('../partials/navbar', { active: 'exams' }) %>
+<%- include('../partials/header', { pageTitle: exam.title + ' · Exam', bodyClass: 'layout-admin', active: 'exams' }) %>
+<%- include('../partials/alerts') %>
 
-<div class="content-container">
-    <div class="exam-header">
-        <h1><%= exam.title %></h1>
-        <p><%= exam.description %></p>
-        <div class="exam-meta">
-            <div class="timer-container">
-                Time Remaining: <span id="timer">10:00</span>
+<section class="page-content">
+    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
+    
+    <div class="exam-header-card">
+        <div>
+            <h1><%= exam.title %></h1>
+            <% if (exam.description) { %>
+                <p class="exam-description"><%= exam.description %></p>
+            <% } %>
+            <div class="exam-meta-info">
+                <span><strong>Subject:</strong> <%= exam.subject_name || 'N/A' %></span>
+                <span><strong>Instructor:</strong> <%= exam.instructor_name || 'Unassigned' %></span>
+                <span><strong>Time Limit:</strong> <%= exam.time_limit %> minutes</span>
             </div>
-            <div class="autosave-status" id="autosave-status"></div>
+        </div>
+        <div class="timer-section">
+            <div class="timer-display" id="timer-display">
+                <span class="timer-label">Time Remaining</span>
+                <span class="timer-value" id="timer-value"><%= exam.time_limit %>:00</span>
+            </div>
+            <div class="autosave-status" id="autosave-status">
+                <span id="autosave-text">Ready</span>
+            </div>
         </div>
     </div>
 
     <form id="exam-form">
         <div id="questions-container">
-            <p>Loading questions...</p>
+            <% questions.forEach((question, index) => { %>
+                <div class="question-card" data-question-id="<%= question.question_id %>">
+                    <div class="question-header">
+                        <h3>Question <%= index + 1 %></h3>
+                        <span class="question-number">of <%= questions.length %></span>
+                    </div>
+                    <p class="question-text"><%= question.question_text %></p>
+                    <div class="choices-container">
+                        <label class="choice-option <%= savedAnswers.get(question.question_id) === 'A' ? 'selected' : '' %>">
+                            <input type="radio" name="q_<%= question.question_id %>" value="A" 
+                                   <%= savedAnswers.get(question.question_id) === 'A' ? 'checked' : '' %>>
+                            <span class="choice-label">A)</span>
+                            <span class="choice-text"><%= question.choice_a %></span>
+                        </label>
+                        <label class="choice-option <%= savedAnswers.get(question.question_id) === 'B' ? 'selected' : '' %>">
+                            <input type="radio" name="q_<%= question.question_id %>" value="B"
+                                   <%= savedAnswers.get(question.question_id) === 'B' ? 'checked' : '' %>>
+                            <span class="choice-label">B)</span>
+                            <span class="choice-text"><%= question.choice_b %></span>
+                        </label>
+                        <label class="choice-option <%= savedAnswers.get(question.question_id) === 'C' ? 'selected' : '' %>">
+                            <input type="radio" name="q_<%= question.question_id %>" value="C"
+                                   <%= savedAnswers.get(question.question_id) === 'C' ? 'checked' : '' %>>
+                            <span class="choice-label">C)</span>
+                            <span class="choice-text"><%= question.choice_c %></span>
+                        </label>
+                        <label class="choice-option <%= savedAnswers.get(question.question_id) === 'D' ? 'selected' : '' %>">
+                            <input type="radio" name="q_<%= question.question_id %>" value="D"
+                                   <%= savedAnswers.get(question.question_id) === 'D' ? 'checked' : '' %>>
+                            <span class="choice-label">D)</span>
+                            <span class="choice-text"><%= question.choice_d %></span>
+                        </label>
+                    </div>
+                </div>
+            <% }) %>
         </div>
-        <button type="submit" class="btn-submit-exam">Submit Exam</button>
-    </form>
-</div>
 
-<script src="/js/main.js"></script>
+        <div class="exam-actions">
+            <button type="submit" class="btn btn-accent btn-lg" id="submit-btn">Submit Exam</button>
+            <button type="button" class="btn btn-ghost" onclick="window.location.href='/student/exams'">Cancel</button>
+        </div>
+    </form>
+</section>
+
 <script>
 document.addEventListener('DOMContentLoaded', () => {
     const exam = <%- JSON.stringify(exam) %>;
-    const currentUser = <%- JSON.stringify(user) %>;
-    const questionsContainer = document.getElementById('questions-container');
+    const questions = <%- JSON.stringify(questions) %>;
+    const timerDisplay = document.getElementById('timer-value');
+    const autosaveStatus = document.getElementById('autosave-status');
+    const autosaveText = document.getElementById('autosave-text');
     const examForm = document.getElementById('exam-form');
-    const timerDisplay = document.getElementById('timer');
-    const autoSaveStatus = document.getElementById('autosave-status');
-    
-    const EXAM_DURATION_MINUTES = 10; 
+    const submitBtn = document.getElementById('submit-btn');
 
-    // --- Initial Setup ---
-    const initializeExam = () => {
-        // 1. Fetch questions and render them
-        fetch(`/api/questions/exam/${exam.exam_id}`)
-            .then(res => res.json())
-            .then(questions => {
-                const savedAnswers = getSavedAnswers(exam.exam_id);
-                questionsContainer.innerHTML = '';
-                questions.forEach((q, index) => {
-                    const questionHTML = `
-                        <div class="question-card" id="question-${q.question_id}">
-                            <h4>Question ${index + 1}</h4>
-                            <p>${q.question_text}</p>
-                            <div class="choices">
-                                <label><input type="radio" name="q_${q.question_id}" value="A" ${savedAnswers[q.question_id] === 'A' ? 'checked' : ''}> A) ${q.choice_a}</label>
-                                <label><input type="radio" name="q_${q.question_id}" value="B" ${savedAnswers[q.question_id] === 'B' ? 'checked' : ''}> B) ${q.choice_b}</label>
-                                <label><input type="radio" name="q_${q.question_id}" value="C" ${savedAnswers[q.question_id] === 'C' ? 'checked' : ''}> C) ${q.choice_c}</label>
-                                <label><input type="radio" name="q_${q.question_id}" value="D" ${savedAnswers[q.question_id] === 'D' ? 'checked' : ''}> D) ${q.choice_d}</label>
-                            </div>
-                        </div>
-                    `;
-                    questionsContainer.innerHTML += questionHTML;
-                });
+    let timeRemaining = <%= exam.time_limit %> * 60; // Convert to seconds
+    let timerInterval;
+    let autosaveInterval;
+    let isSubmitting = false;
 
-                // Add event listeners for saving answers to localStorage on change
-                questionsContainer.querySelectorAll('input[type="radio"]').forEach(input => {
-                    input.addEventListener('change', (e) => {
-                        const questionId = e.target.name.split('_')[1];
-                        saveAnswer(exam.exam_id, questionId, e.target.value);
-                    });
-                });
-            })
-            .catch(err => {
-                questionsContainer.innerHTML = '<p>Error loading questions. Please try again later.</p>';
-                console.error(err);
-            });
-
-        // 2. Start the timer
-        startExamTimer(EXAM_DURATION_MINUTES, timerDisplay, () => {
-            alert('Time is up! Submitting your exam.');
-            submitExam(exam.exam_id, currentUser.userId);
-        });
-
-        // 3. Start the auto-saver
-        autoSaveAnswers(exam.exam_id, autoSaveStatus);
-
-        // 4. Set up the final submission form
-        examForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            if(confirm('Are you sure you want to submit your exam?')) {
-                submitExam(exam.exam_id, currentUser.userId);
+    // Timer function
+    const updateTimer = () => {
+        if (timeRemaining <= 0) {
+            clearInterval(timerInterval);
+            timerDisplay.textContent = '00:00';
+            timerDisplay.parentElement.classList.add('timer-expired');
+            if (!isSubmitting) {
+                submitExam();
             }
-        });
+            return;
+        }
+
+        const minutes = Math.floor(timeRemaining / 60);
+        const seconds = timeRemaining % 60;
+        timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+        if (timeRemaining <= 300) { // 5 minutes
+            timerDisplay.parentElement.classList.add('timer-warning');
+        }
+
+        timeRemaining--;
     };
 
-    initializeExam();
+    // Start timer
+    timerInterval = setInterval(updateTimer, 1000);
+    updateTimer();
+
+    // Save answer to localStorage
+    const saveAnswerLocal = (questionId, answer) => {
+        const key = `exam_${exam.exam_id}_q_${questionId}`;
+        localStorage.setItem(key, answer);
+    };
+
+    // Get all answers from form
+    const getAllAnswers = () => {
+        const answers = [];
+        questions.forEach(q => {
+            const radio = document.querySelector(`input[name="q_${q.question_id}"]:checked`);
+            if (radio) {
+                answers.push({
+                    question_id: q.question_id,
+                    selected_answer: radio.value
+                });
+                saveAnswerLocal(q.question_id, radio.value);
+            }
+        });
+        return answers;
+    };
+
+    // Autosave to server
+    const autosaveToServer = async () => {
+        const answers = getAllAnswers();
+        if (answers.length === 0) return;
+
+        try {
+            const response = await fetch('/api/answers/autosave', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ answers })
+            });
+
+            if (response.ok) {
+                autosaveText.textContent = 'Saved';
+                autosaveStatus.classList.add('saved');
+                setTimeout(() => {
+                    autosaveStatus.classList.remove('saved');
+                    autosaveText.textContent = 'Ready';
+                }, 2000);
+            }
+        } catch (error) {
+            console.error('Autosave error:', error);
+            autosaveText.textContent = 'Save failed';
+            autosaveStatus.classList.add('error');
+        }
+    };
+
+    // Start autosave interval (every 30 seconds)
+    autosaveInterval = setInterval(autosaveToServer, 30000);
+
+    // Listen for answer changes
+    document.querySelectorAll('input[type="radio"]').forEach(radio => {
+        radio.addEventListener('change', (e) => {
+            const questionId = e.target.name.split('_')[1];
+            const answer = e.target.value;
+            saveAnswerLocal(questionId, answer);
+            
+            // Update visual state
+            document.querySelectorAll(`.choice-option`).forEach(opt => {
+                opt.classList.remove('selected');
+            });
+            e.target.closest('.choice-option').classList.add('selected');
+
+            // Trigger immediate autosave
+            autosaveToServer();
+        });
+    });
+
+    // Submit exam
+    const submitExam = async () => {
+        if (isSubmitting) return;
+        isSubmitting = true;
+
+        clearInterval(timerInterval);
+        clearInterval(autosaveInterval);
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Submitting...';
+
+        const answers = getAllAnswers();
+        
+        // Save all answers first
+        if (answers.length > 0) {
+            try {
+                await fetch('/api/answers/autosave', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ answers })
+                });
+            } catch (error) {
+                console.error('Error saving answers:', error);
+            }
+        }
+
+        // Submit exam
+        try {
+            const response = await fetch(`/student/exams/${exam.exam_id}/submit`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                // Clear localStorage
+                questions.forEach(q => {
+                    localStorage.removeItem(`exam_${exam.exam_id}_q_${q.question_id}`);
+                });
+
+                alert(`Exam submitted successfully!\n\nScore: ${result.score}%\nCorrect: ${result.correctAnswers}/${result.totalQuestions}`);
+                window.location.href = `/student/scores/${exam.exam_id}`;
+            } else {
+                alert('Error submitting exam: ' + result.message);
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Submit Exam';
+                isSubmitting = false;
+            }
+        } catch (error) {
+            console.error('Submit error:', error);
+            alert('Error submitting exam. Please try again.');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit Exam';
+            isSubmitting = false;
+        }
+    };
+
+    // Form submit handler
+    examForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (confirm('Are you sure you want to submit your exam? You cannot change your answers after submission.')) {
+            submitExam();
+        }
+    });
+
+    // Warn before leaving
+    window.addEventListener('beforeunload', (e) => {
+        if (!isSubmitting) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
 });
 </script>
+
+<style>
+.exam-header-card {
+    background: white;
+    border-radius: var(--radius-md);
+    padding: 2rem;
+    margin-bottom: 2rem;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 2rem;
+}
+
+.exam-description {
+    color: var(--neutral-700);
+    margin: 0.5rem 0;
+}
+
+.exam-meta-info {
+    display: flex;
+    gap: 1.5rem;
+    margin-top: 1rem;
+    font-size: 0.9rem;
+    color: var(--neutral-400);
+}
+
+.timer-section {
+    text-align: right;
+}
+
+.timer-display {
+    background: var(--navy-700);
+    color: white;
+    padding: 1rem 1.5rem;
+    border-radius: var(--radius-sm);
+    margin-bottom: 0.5rem;
+}
+
+.timer-label {
+    display: block;
+    font-size: 0.85rem;
+    opacity: 0.8;
+    margin-bottom: 0.25rem;
+}
+
+.timer-value {
+    display: block;
+    font-size: 2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.timer-warning .timer-value {
+    color: var(--ustp-yellow);
+    animation: pulse 1s infinite;
+}
+
+.timer-expired .timer-value {
+    color: var(--danger);
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.autosave-status {
+    font-size: 0.85rem;
+    color: var(--neutral-400);
+}
+
+.autosave-status.saved {
+    color: var(--success);
+}
+
+.autosave-status.error {
+    color: var(--danger);
+}
+
+.question-card {
+    background: white;
+    border-radius: var(--radius-md);
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--shadow-sm);
+}
+
+.question-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 2px solid var(--neutral-200);
+}
+
+.question-header h3 {
+    margin: 0;
+    color: var(--navy-700);
+}
+
+.question-number {
+    color: var(--neutral-400);
+    font-size: 0.9rem;
+}
+
+.question-text {
+    font-size: 1.1rem;
+    line-height: 1.6;
+    margin-bottom: 1.5rem;
+    color: var(--navy-700);
+}
+
+.choices-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.choice-option {
+    display: flex;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    border: 2px solid var(--neutral-200);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: white;
+}
+
+.choice-option:hover {
+    border-color: var(--navy-500);
+    background: var(--navy-100);
+}
+
+.choice-option.selected {
+    border-color: var(--navy-700);
+    background: var(--navy-100);
+}
+
+.choice-option input[type="radio"] {
+    margin-right: 0.75rem;
+    cursor: pointer;
+}
+
+.choice-label {
+    font-weight: 600;
+    color: var(--navy-700);
+    margin-right: 0.5rem;
+    min-width: 1.5rem;
+}
+
+.choice-text {
+    flex: 1;
+    color: var(--navy-700);
+}
+
+.exam-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    margin-top: 2rem;
+    padding-top: 2rem;
+    border-top: 2px solid var(--neutral-200);
+}
+
+.btn-lg {
+    padding: 1rem 2.5rem;
+    font-size: 1.1rem;
+}
+</style>
 
 <%- include('../partials/footer') %>

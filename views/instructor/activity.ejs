@@ -1,0 +1,105 @@
+<%- include('../partials/header', { pageTitle: 'Student Activity', bodyClass: 'layout-admin', active: 'activity' }) %>
+<%- include('../partials/alerts') %>
+
+<section class="page-content">
+    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
+
+    <div class="page-header">
+        <div>
+            <p class="eyebrow">Engagement</p>
+            <h1>Student Activity</h1>
+            <p class="page-subtitle">Track participation and quickly identify who still needs to take assessments.</p>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card navy">
+            <p>Total Students</p>
+            <h3><%= totalStudents || 0 %></h3>
+        </div>
+        <div class="stat-card accent">
+            <p>Tracked Exams</p>
+            <h3><%= examEngagement.length %></h3>
+        </div>
+        <div class="stat-card navy">
+            <p>Most Active Learner</p>
+            <h3><%= studentAttempts[0] ? studentAttempts[0].username : 'N/A' %></h3>
+            <% if (studentAttempts[0]) { %>
+                <span class="meta"><%= studentAttempts[0].attempt_count %> attempts</span>
+            <% } %>
+        </div>
+    </div>
+
+    <div class="grid-two">
+        <div class="panel-card">
+            <div class="panel-header">
+                <div>
+                    <p class="eyebrow">Exam Engagement</p>
+                    <h3>Taken vs Not Taken</h3>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table modern">
+                    <thead>
+                        <tr>
+                            <th>Exam</th>
+                            <th>Taken</th>
+                            <th>Not Taken</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (examEngagement.length) { %>
+                            <% examEngagement.forEach(exam => { %>
+                                <tr>
+                                    <td><%= exam.title %></td>
+                                    <td><%= exam.taken_count %></td>
+                                    <td><%= exam.not_taken %></td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr>
+                                <td colspan="3" class="empty-state">No exam activity yet.</td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="panel-card">
+            <div class="panel-header">
+                <div>
+                    <p class="eyebrow">Top Participants</p>
+                    <h3>Students with the most attempts</h3>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table modern">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Attempt Count</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (studentAttempts.length) { %>
+                            <% studentAttempts.forEach(student => { %>
+                                <tr>
+                                    <td><%= student.username %></td>
+                                    <td><%= student.attempt_count %></td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr>
+                                <td colspan="2" class="empty-state">No attempts recorded yet.</td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<%- include('../partials/footer') %>
+

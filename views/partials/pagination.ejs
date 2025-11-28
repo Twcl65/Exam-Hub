@@ -1,0 +1,20 @@
+<% if (pagination && pagination.totalPages > 1) { %>
+    <%
+        const baseParams = [];
+        if (typeof search !== 'undefined' && search) {
+            baseParams.push(`q=${encodeURIComponent(search)}`);
+        }
+        if (pagination.limit) {
+            baseParams.push(`limit=${pagination.limit}`);
+        }
+        const baseQuery = baseParams.length ? `&${baseParams.join('&')}` : '';
+    %>
+    <div class="pagination-bar">
+        <a class="page-link <%= pagination.hasPrev ? '' : 'disabled' %>" href="<%= pagination.hasPrev ? `?page=${pagination.prevPage}${baseQuery}` : '#' %>">Previous</a>
+        <span class="page-status">
+            Page <strong><%= pagination.page %></strong> of <strong><%= pagination.totalPages %></strong>
+        </span>
+        <a class="page-link <%= pagination.hasNext ? '' : 'disabled' %>" href="<%= pagination.hasNext ? `?page=${pagination.nextPage}${baseQuery}` : '#' %>">Next</a>
+    </div>
+<% } %>
+

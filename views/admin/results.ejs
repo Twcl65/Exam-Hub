@@ -1,81 +1,65 @@
-<%- include('../partials/header') %>
-<%- include('../partials/navbar', { active: 'results' }) %>
+<%- include('../partials/header', { pageTitle: 'Exam Results · Admin', bodyClass: 'layout-admin', active: 'results' }) %>
+<%- include('../partials/alerts') %>
 
-<div class="content-container">
-    <h2>All Student Results</h2>
-
-    <div class="filter-container">
-        <input type="text" id="filter-name" placeholder="Filter by student name...">
-        <input type="text" id="filter-exam" placeholder="Filter by exam title...">
-        <button id="export-csv" class="btn-export">Export to CSV</button>
+<section class="page-content">
+    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
+    <div class="page-header">
+        <div>
+            <p class="eyebrow">Assessment</p>
+            <h1>Exam Results</h1>
+            <p class="page-subtitle">Track performance and export analytics for accreditation.</p>
+        </div>
+        <button class="btn btn-accent" onclick="window.print()">Download Snapshot</button>
     </div>
 
-    <div class="table-container">
-        <table class="data-table" id="results-table">
+    <form method="GET" class="table-toolbar">
+        <input type="text" name="q" placeholder="Search by student or exam" value="<%= search || '' %>" class="table-search" />
+        <select name="limit" class="table-filter">
+            <option value="10" <%= (pagination && pagination.limit === 10) ? 'selected' : '' %>>10 rows</option>
+            <option value="20" <%= (pagination && pagination.limit === 20) ? 'selected' : '' %>>20 rows</option>
+            <option value="50" <%= (pagination && pagination.limit === 50) ? 'selected' : '' %>>50 rows</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Apply</button>
+    </form>
+
+    <div class="table-card">
+        <table class="data-table modern">
             <thead>
                 <tr>
                     <th>Student Name</th>
                     <th>Exam Title</th>
                     <th>Score</th>
+                    <th>Submitted</th>
                     <th>Status</th>
                 </tr>
             </thead>
-            <tbody id="results-body">
-                <% results.forEach(result => { %>
+            <tbody>
+                <% if (results.length) { %>
+                    <% results.forEach(result => { %>
+                        <tr>
+                            <td><%= result.student_name %></td>
+                            <td><%= result.exam_title %></td>
+                            <td><%= Number(result.score).toFixed(2) %>%</td>
+                            <td><%= new Date(result.submission_date).toLocaleString() %></td>
+                            <td>
+                                <% if (result.score >= 50) { %>
+                                    <span class="status-chip success">Passed</span>
+                                <% } else { %>
+                                    <span class="status-chip danger">Failed</span>
+                                <% } %>
+                            </td>
+                        </tr>
+                    <% }) %>
+                <% } else { %>
                     <tr>
-                        <td><%= result.student_name %></td>
-                        <td><%= result.exam_title %></td>
-                        <td><%= result.score.toFixed(2) %>%</td>
-                        <td>
-                            <% if (result.score >= 50) { %>
-                                <span class="status-passed">Passed</span>
-                            <% } else { %>
-                                <span class="status-failed">Failed</span>
-                            <% } %>
-                        </td>
+                        <td colspan="5" class="empty-state">No exam results recorded yet.</td>
                     </tr>
-                <% }); %>
+                <% } %>
             </tbody>
         </table>
     </div>
-</div>
 
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const nameFilter = document.getElementById('filter-name');
-    const examFilter = document.getElementById('filter-exam');
-    const resultsBody = document.getElementById('results-body');
-    const tableRows = resultsBody.getElementsByTagName('tr');
-
-    const applyFilters = () => {
-        const nameQuery = nameFilter.value.toLowerCase();
-        const examQuery = examFilter.value.toLowerCase();
-
-        for (const row of tableRows) {
-            const nameCell = row.cells[0];
-            const examCell = row.cells[1];
-            const nameMatch = nameCell.textContent.toLowerCase().includes(nameQuery);
-            const examMatch = examCell.textContent.toLowerCase().includes(examQuery);
-
-            if (nameMatch && examMatch) {
-                row.style.display = '';
-            } else {
-                row.style.display = 'none';
-            }
-        }
-    };
-
-    nameFilter.addEventListener('keyup', applyFilters);
-    examFilter.addEventListener('keyup', applyFilters);
-
-    // Export functionality
-    document.getElementById('export-csv').addEventListener('click', () => {
-        const nameQuery = nameFilter.value;
-        const examQuery = examFilter.value;
-        // Redirect to the export route with filters as query params
-        window.location.href = `/api/results/export?student_name=${encodeURIComponent(nameQuery)}&exam_title=${encodeURIComponent(examQuery)}`;
-    });
-});
-</script>
+    <%- include('../partials/pagination', { pagination, search }) %>
+</section>
 
 <%- include('../partials/footer') %>

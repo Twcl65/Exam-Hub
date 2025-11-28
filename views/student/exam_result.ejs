@@ -1,0 +1,291 @@
+<%- include('../partials/header', { pageTitle: result.title + ' · Result', bodyClass: 'layout-admin', active: 'scores' }) %>
+<%- include('../partials/alerts') %>
+
+<section class="page-content">
+    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
+    
+    <div class="result-header-card">
+        <div>
+            <h1><%= result.title %></h1>
+            <% if (result.description) { %>
+                <p class="result-description"><%= result.description %></p>
+            <% } %>
+            <div class="result-meta">
+                <span><strong>Subject:</strong> <%= result.subject_name || 'N/A' %></span>
+                <span><strong>Submitted:</strong> <%= new Date(result.submission_date).toLocaleString() %></span>
+            </div>
+        </div>
+        <div class="score-display <%= result.score >= 50 ? 'passed' : 'failed' %>">
+            <p class="score-label">Your Score</p>
+            <h2 class="score-value"><%= result.score.toFixed(1) %>%</h2>
+            <span class="score-status"><%= result.score >= 50 ? 'Passed' : 'Failed' %></span>
+        </div>
+    </div>
+
+    <div class="panel-card">
+        <div class="panel-header">
+            <div>
+                <p class="eyebrow">Review</p>
+                <h3>Question Review</h3>
+            </div>
+        </div>
+        <div id="questions-review">
+            <% questions.forEach((question, index) => { %>
+                <% 
+                    const isCorrect = question.selected_answer === question.correct_answer;
+                    const hasAnswer = question.selected_answer !== null && question.selected_answer !== undefined;
+                %>
+                <div class="review-question-card <%= isCorrect ? 'correct' : 'incorrect' %>">
+                    <div class="review-question-header">
+                        <h4>Question <%= index + 1 %></h4>
+                        <% if (isCorrect) { %>
+                            <span class="review-badge success">Correct</span>
+                        <% } else { %>
+                            <span class="review-badge danger">Incorrect</span>
+                        <% } %>
+                    </div>
+                    <p class="review-question-text"><%= question.question_text %></p>
+                    <div class="review-choices">
+                        <div class="review-choice <%= question.correct_answer === 'A' ? 'correct-answer' : '' %> <%= question.selected_answer === 'A' ? 'your-answer' : '' %>">
+                            <span class="choice-marker">A)</span>
+                            <span><%= question.choice_a %></span>
+                            <% if (question.correct_answer === 'A') { %>
+                                <span class="answer-indicator correct">✓ Correct Answer</span>
+                            <% } %>
+                            <% if (question.selected_answer === 'A' && !isCorrect) { %>
+                                <span class="answer-indicator incorrect">✗ Your Answer</span>
+                            <% } %>
+                        </div>
+                        <div class="review-choice <%= question.correct_answer === 'B' ? 'correct-answer' : '' %> <%= question.selected_answer === 'B' ? 'your-answer' : '' %>">
+                            <span class="choice-marker">B)</span>
+                            <span><%= question.choice_b %></span>
+                            <% if (question.correct_answer === 'B') { %>
+                                <span class="answer-indicator correct">✓ Correct Answer</span>
+                            <% } %>
+                            <% if (question.selected_answer === 'B' && !isCorrect) { %>
+                                <span class="answer-indicator incorrect">✗ Your Answer</span>
+                            <% } %>
+                        </div>
+                        <div class="review-choice <%= question.correct_answer === 'C' ? 'correct-answer' : '' %> <%= question.selected_answer === 'C' ? 'your-answer' : '' %>">
+                            <span class="choice-marker">C)</span>
+                            <span><%= question.choice_c %></span>
+                            <% if (question.correct_answer === 'C') { %>
+                                <span class="answer-indicator correct">✓ Correct Answer</span>
+                            <% } %>
+                            <% if (question.selected_answer === 'C' && !isCorrect) { %>
+                                <span class="answer-indicator incorrect">✗ Your Answer</span>
+                            <% } %>
+                        </div>
+                        <div class="review-choice <%= question.correct_answer === 'D' ? 'correct-answer' : '' %> <%= question.selected_answer === 'D' ? 'your-answer' : '' %>">
+                            <span class="choice-marker">D)</span>
+                            <span><%= question.choice_d %></span>
+                            <% if (question.correct_answer === 'D') { %>
+                                <span class="answer-indicator correct">✓ Correct Answer</span>
+                            <% } %>
+                            <% if (question.selected_answer === 'D' && !isCorrect) { %>
+                                <span class="answer-indicator incorrect">✗ Your Answer</span>
+                            <% } %>
+                        </div>
+                    </div>
+                    <% if (!hasAnswer) { %>
+                        <p class="no-answer-notice">You did not answer this question.</p>
+                    <% } %>
+                </div>
+            <% }) %>
+        </div>
+    </div>
+
+    <div class="result-actions">
+        <a href="/student/scores" class="btn btn-primary">Back to Scores</a>
+        <a href="/student/exams" class="btn btn-ghost">View All Exams</a>
+    </div>
+</section>
+
+<style>
+.result-header-card {
+    background: white;
+    border-radius: var(--radius-md);
+    padding: 2rem;
+    margin-bottom: 2rem;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 2rem;
+}
+
+.result-description {
+    color: var(--neutral-700);
+    margin: 0.5rem 0;
+}
+
+.result-meta {
+    display: flex;
+    gap: 1.5rem;
+    margin-top: 1rem;
+    font-size: 0.9rem;
+    color: var(--neutral-400);
+}
+
+.score-display {
+    text-align: center;
+    padding: 1.5rem 2rem;
+    border-radius: var(--radius-sm);
+    background: var(--navy-700);
+    color: white;
+    min-width: 200px;
+}
+
+.score-display.passed {
+    background: var(--success);
+}
+
+.score-display.failed {
+    background: var(--danger);
+}
+
+.score-label {
+    font-size: 0.85rem;
+    opacity: 0.9;
+    margin-bottom: 0.5rem;
+}
+
+.score-value {
+    font-size: 3rem;
+    font-weight: 700;
+    margin: 0.5rem 0;
+}
+
+.score-status {
+    display: block;
+    font-size: 1rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.review-question-card {
+    background: white;
+    border-radius: var(--radius-md);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+    border-left: 4px solid var(--neutral-200);
+}
+
+.review-question-card.correct {
+    border-left-color: var(--success);
+    background: #f0f9f4;
+}
+
+.review-question-card.incorrect {
+    border-left-color: var(--danger);
+    background: #fef2f2;
+}
+
+.review-question-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 2px solid var(--neutral-200);
+}
+
+.review-question-header h4 {
+    margin: 0;
+    color: var(--navy-700);
+}
+
+.review-badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.review-badge.success {
+    background: var(--success);
+    color: white;
+}
+
+.review-badge.danger {
+    background: var(--danger);
+    color: white;
+}
+
+.review-question-text {
+    font-size: 1.05rem;
+    line-height: 1.6;
+    margin-bottom: 1rem;
+    color: var(--navy-700);
+}
+
+.review-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.review-choice {
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-sm);
+    border: 2px solid var(--neutral-200);
+    background: white;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.review-choice.correct-answer {
+    border-color: var(--success);
+    background: #f0f9f4;
+}
+
+.review-choice.your-answer:not(.correct-answer) {
+    border-color: var(--danger);
+    background: #fef2f2;
+}
+
+.choice-marker {
+    font-weight: 600;
+    color: var(--navy-700);
+    min-width: 1.5rem;
+}
+
+.answer-indicator {
+    margin-left: auto;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+}
+
+.answer-indicator.correct {
+    background: var(--success);
+    color: white;
+}
+
+.answer-indicator.incorrect {
+    background: var(--danger);
+    color: white;
+}
+
+.no-answer-notice {
+    margin-top: 0.5rem;
+    color: var(--neutral-400);
+    font-style: italic;
+    font-size: 0.9rem;
+}
+
+.result-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    margin-top: 2rem;
+    padding-top: 2rem;
+    border-top: 2px solid var(--neutral-200);
+}
+</style>
+
+<%- include('../partials/footer') %>
+

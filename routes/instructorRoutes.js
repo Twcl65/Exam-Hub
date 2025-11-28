@@ -8,7 +8,25 @@ const { allowRole } = require('../middleware/roles');
 router.get('/dashboard', verifyToken, allowRole('instructor'), instructorController.getDashboard);
 router.get('/questions', verifyToken, allowRole('instructor'), instructorController.getQuestionsPage);
 router.get('/exams', verifyToken, allowRole('instructor'), instructorController.getExamsPage);
+
+router.get('/exams/add', verifyToken, allowRole('instructor'), instructorController.showAddExamForm);
+router.post('/exams/add', verifyToken, allowRole('instructor'), instructorController.addExam);
+router.get('/exams/edit/:id', verifyToken, allowRole('instructor'), instructorController.showEditExamForm);
+router.post('/exams/edit/:id', verifyToken, allowRole('instructor'), instructorController.editExam);
+router.post('/exams/delete/:id', verifyToken, allowRole('instructor'), instructorController.deleteExam);
+router.post('/exams/:id/status', verifyToken, allowRole('instructor'), instructorController.updateExamStatus);
+
+router.get('/questions/add', verifyToken, allowRole('instructor'), instructorController.showAddQuestionForm);
+router.post('/questions/add', verifyToken, allowRole('instructor'), instructorController.addQuestion);
+router.get('/questions/edit/:id', verifyToken, allowRole('instructor'), instructorController.showEditQuestionForm);
+router.post('/questions/edit/:id', verifyToken, allowRole('instructor'), instructorController.editQuestion);
+router.post('/questions/delete/:id', verifyToken, allowRole('instructor'), instructorController.deleteQuestion);
+
 router.get('/results', verifyToken, allowRole('instructor'), instructorController.getResultsPage);
+router.get('/activity', verifyToken, allowRole('instructor'), instructorController.getActivityPage);
+router.get('/profile', verifyToken, allowRole('instructor'), instructorController.getProfilePage);
+router.post('/profile', verifyToken, allowRole('instructor'), instructorController.updateProfile);
+router.post('/profile/password', verifyToken, allowRole('instructor'), instructorController.changePassword);
 
 
 // --- API ROUTES ---

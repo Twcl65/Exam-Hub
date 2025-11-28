@@ -1,7 +1,65 @@
-<%- include('../partials/header', { user: user }) %>
-<%- include('../partials/navbar', { user: user, active: 'students' }) %>
-<div class="content-container">
-    <h2>Students</h2>
-    <p>Students page content goes here.</p>
-</div>
+<%- include('../partials/header', { pageTitle: 'Students · Admin', bodyClass: 'layout-admin', active: 'students' }) %>
+<%- include('../partials/alerts') %>
+
+<section class="page-content">
+    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
+    <div class="page-header">
+        <div>
+            <p class="eyebrow">People</p>
+            <h1>Students</h1>
+            <p class="page-subtitle">Maintain active enrollment and quickly reset credentials.</p>
+        </div>
+        <a href="/admin/students/add" class="btn btn-accent">Add Student</a>
+    </div>
+
+    <form method="GET" class="table-toolbar">
+        <input type="text" name="q" placeholder="Search name, course, or year" value="<%= search || '' %>" class="table-search" />
+        <select name="limit" class="table-filter">
+            <option value="10" <%= (pagination && pagination.limit === 10) ? 'selected' : '' %>>10 rows</option>
+            <option value="20" <%= (pagination && pagination.limit === 20) ? 'selected' : '' %>>20 rows</option>
+            <option value="50" <%= (pagination && pagination.limit === 50) ? 'selected' : '' %>>50 rows</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Apply</button>
+    </form>
+
+    <div class="table-card">
+        <table class="data-table modern">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Course</th>
+                    <th>Year Level</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (students.length) { %>
+                    <% students.forEach(student => { %>
+                        <tr>
+                            <td><%= student.username %></td>
+                            <td><%= student.course %></td>
+                            <td><%= student.year_level %></td>
+                            <td class="text-end">
+                                <a href="/admin/students/edit/<%= student.student_id %>" class="btn btn-ghost">Edit</a>
+                                <form action="/admin/students/reset-password/<%= student.user_id %>" method="POST" class="inline-form" onsubmit="return confirm('Reset password for this student?');">
+                                    <button type="submit" class="btn btn-secondary">Reset Password</button>
+                                </form>
+                                <form action="/admin/students/delete/<%= student.student_id %>" method="POST" class="inline-form" onsubmit="return confirm('Delete this student?');">
+                                    <button type="submit" class="btn btn-danger">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr>
+                        <td colspan="4" class="empty-state">No students found.</td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
+    <%- include('../partials/pagination', { pagination, search }) %>
+</section>
+
 <%- include('../partials/footer') %>

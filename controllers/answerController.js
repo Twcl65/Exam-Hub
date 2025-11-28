@@ -1,8 +1,20 @@
 const pool = require('../config/db');
 
+// Helper to get student_id from user_id
+const getStudentId = async (userId) => {
+    const [students] = await pool.query('SELECT student_id FROM students WHERE user_id = ?', [userId]);
+    if (students.length > 0) {
+        return students[0].student_id;
+    }
+    return null;
+};
+
 // POST /answers
 const submitAnswer = async (req, res) => {
-    const student_id = req.user.userId; // Assuming student's ID is the user ID from token
+    const student_id = await getStudentId(req.user.userId);
+    if (!student_id) {
+        return res.status(403).json({ message: 'You are not registered as a student.' });
+    }
     const { question_id, selected_answer } = req.body;
 
     if (!question_id || !selected_answer) {
@@ -33,8 +45,11 @@ const getAnswersByStudent = async (req, res) => {
 
     // Security check: an admin can see any student's answers, 
     // but a student can only see their own.
-    if (req.user.role !== 'admin' && req.user.userId.toString() !== student_id) {
-        return res.status(403).json({ message: 'Access Denied' });
+    if (req.user.role !== 'head') {
+        const currentStudentId = await getStudentId(req.user.userId);
+        if (currentStudentId !== parseInt(student_id)) {
+            return res.status(403).json({ message: 'Access Denied' });
+        }
     }
 
     try {
@@ -53,7 +68,10 @@ const getAnswersByStudent = async (req, res) => {
 };
 
 const submitBulkAnswers = async (req, res) => {
-    const student_id = req.user.userId;
+    const student_id = await getStudentId(req.user.userId);
+    if (!student_id) {
+        return res.status(403).json({ message: 'You are not registered as a student.' });
+    }
     const { answers } = req.body; // Expect an array of { question_id, selected_answer }
 
     if (!Array.isArray(answers) || answers.length === 0) {
@@ -90,7 +108,10 @@ const submitBulkAnswers = async (req, res) => {
 };
 
 const autoSaveAnswers = async (req, res) => {
-    const student_id = req.user.userId;
+    const student_id = await getStudentId(req.user.userId);
+    if (!student_id) {
+        return res.status(403).json({ message: 'You are not registered as a student.' });
+    }
     const { answers } = req.body; // Expect an array of { question_id, selected_answer }
 
     if (!Array.isArray(answers) || answers.length === 0) {

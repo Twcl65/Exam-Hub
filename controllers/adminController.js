@@ -1,20 +1,153 @@
 const pool = require('../config/db');
+const bcrypt = require('bcrypt');
 
-const getDashboard = (req, res) => {
-    res.render('admin/dashboard', {
-        user: req.user,
-        active: 'dashboard'
-    });
+const DEFAULT_LIST_LIMIT = 10;
+const MAX_LIST_LIMIT = 50;
+
+const parseListParams = (query = {}) => {
+    const limitInput = parseInt(query.limit, 10);
+    const pageInput = parseInt(query.page, 10);
+    const limit = Math.min(Math.max(!isNaN(limitInput) ? limitInput : DEFAULT_LIST_LIMIT, 5), MAX_LIST_LIMIT);
+    const page = Math.max(!isNaN(pageInput) ? pageInput : 1, 1);
+    const offset = (page - 1) * limit;
+    const search = query.q ? query.q.trim() : '';
+
+    return { search, page, limit, offset };
+};
+
+const buildPaginationMeta = (total, page, limit) => {
+    const totalPages = Math.max(Math.ceil(total / limit), 1);
+    return {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasNext: page < totalPages,
+        hasPrev: page > 1,
+        nextPage: page < totalPages ? page + 1 : page,
+        prevPage: page > 1 ? page - 1 : page,
+    };
+};
+
+const buildSearchFilter = (search, columns = []) => {
+    if (!search || !columns.length) {
+        return { clause: '', params: [] };
+    }
+    const likeValue = `%${search}%`;
+    const clause = columns.map(col => `${col} LIKE ?`).join(' OR ');
+    return {
+        clause: `(${clause})`,
+        params: Array(columns.length).fill(likeValue),
+    };
+};
+
+const getDashboard = async (req, res) => {
+    try {
+        const [statsRows] = await pool.query(`
+            SELECT
+                (SELECT COUNT(*) FROM students) AS totalStudents,
+                (SELECT COUNT(*) FROM instructors) AS totalInstructors,
+                (SELECT COUNT(*) FROM departments) AS totalDepartments,
+                (SELECT COUNT(*) FROM subjects) AS totalSubjects,
+                (SELECT COUNT(*) FROM exam_sets) AS totalExams,
+                (SELECT COUNT(*) FROM exam_sets WHERE status = 'published') AS publishedExams
+        `);
+
+        const stats = statsRows[0] || {};
+
+        const [examStatusBreakdown] = await pool.query(`
+            SELECT status, COUNT(*) AS count
+            FROM exam_sets
+            GROUP BY status
+        `);
+
+        const [recentExams] = await pool.query(`
+            SELECT 
+                es.exam_id,
+                es.title,
+                es.status,
+                es.start_date,
+                es.end_date,
+                s.subject_name,
+                u.username AS instructor_name
+            FROM exam_sets es
+            LEFT JOIN subjects s ON s.subject_id = es.subject_id
+            LEFT JOIN instructors i ON i.instructor_id = es.instructor_id
+            LEFT JOIN users u ON u.user_id = i.user_id
+            ORDER BY es.exam_id DESC
+            LIMIT 6
+        `);
+
+        const [topSubjects] = await pool.query(`
+            SELECT 
+                subjects.subject_name,
+                COUNT(questions.question_id) AS question_count
+            FROM subjects
+            LEFT JOIN exam_sets ON exam_sets.subject_id = subjects.subject_id
+            LEFT JOIN questions ON questions.exam_id = exam_sets.exam_id
+            GROUP BY subjects.subject_id
+            ORDER BY question_count DESC
+            LIMIT 5
+        `);
+
+        res.render('admin/dashboard', {
+            user: req.user,
+            active: 'dashboard',
+            stats,
+            examStatusBreakdown,
+            recentExams,
+            topSubjects,
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/admin/dashboard' }
+            ]
+        });
+    } catch (error) {
+        console.error('Dashboard error:', error);
+        req.flash('error_msg', 'Unable to load dashboard data right now.');
+        res.render('admin/dashboard', {
+            user: req.user,
+            active: 'dashboard',
+            stats: {},
+            examStatusBreakdown: [],
+            recentExams: [],
+            topSubjects: [],
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/admin/dashboard' }
+            ]
+        });
+    }
 };
 
 // --- DEPARTMENT MANAGEMENT ---
 
 const listDepartments = async (req, res) => {
+    const { search, page, limit, offset } = parseListParams(req.query);
     try {
-        const [departments] = await pool.query('SELECT * FROM departments ORDER BY department_name');
+        const filters = [];
+        const params = [];
+        if (search) {
+            filters.push('department_name LIKE ?');
+            params.push(`%${search}%`);
+        }
+        const whereClause = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
+
+        const [[countRow]] = await pool.query(
+            `SELECT COUNT(*) AS total FROM departments ${whereClause}`,
+            params
+        );
+        const [departments] = await pool.query(
+            `SELECT * FROM departments ${whereClause} ORDER BY department_name LIMIT ? OFFSET ?`,
+            [...params, limit, offset]
+        );
         res.render('admin/departments', {
             active: 'departments',
-            departments: departments
+            departments,
+            search,
+            pagination: buildPaginationMeta(countRow.total, page, limit),
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/admin/dashboard' },
+                { name: 'Departments' }
+            ]
         });
     } catch (error) {
         console.error(error);
@@ -27,7 +160,12 @@ const showAddDepartmentForm = (req, res) => {
     res.render('admin/department_form', {
         active: 'departments',
         action: 'add',
-        department: {}
+        department: {},
+        breadcrumbs: [
+            { name: 'Dashboard', link: '/admin/dashboard' },
+            { name: 'Departments', link: '/admin/departments' },
+            { name: 'Add Department' }
+        ]
     });
 };
 
@@ -59,7 +197,12 @@ const showEditDepartmentForm = async (req, res) => {
         res.render('admin/department_form', {
             active: 'departments',
             action: 'edit',
-            department: departments[0]
+            department: departments[0],
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/admin/dashboard' },
+                { name: 'Departments', link: '/admin/departments' },
+                { name: 'Edit Department' }
+            ]
         });
     } catch (error) {
         console.error(error);
@@ -103,17 +246,37 @@ const deleteDepartment = async (req, res) => {
 // --- SUBJECT MANAGEMENT ---
 
 const listSubjects = async (req, res) => {
+    const { search, page, limit, offset } = parseListParams(req.query);
     try {
-        const query = `
-            SELECT s.subject_id, s.subject_name, d.department_name 
-            FROM subjects s
-            LEFT JOIN departments d ON s.department_id = d.department_id
-            ORDER BY s.subject_name
-        `;
-        const [subjects] = await pool.query(query);
+        const searchFilter = buildSearchFilter(search, ['s.subject_name', 'd.department_name']);
+        const whereClause = searchFilter.clause ? `WHERE ${searchFilter.clause}` : '';
+
+        const [[countRow]] = await pool.query(
+            `SELECT COUNT(*) AS total
+             FROM subjects s
+             LEFT JOIN departments d ON s.department_id = d.department_id
+             ${whereClause}`,
+            searchFilter.params
+        );
+
+        const [subjects] = await pool.query(
+            `SELECT s.subject_id, s.subject_name, d.department_name 
+             FROM subjects s
+             LEFT JOIN departments d ON s.department_id = d.department_id
+             ${whereClause}
+             ORDER BY s.subject_name
+             LIMIT ? OFFSET ?`,
+            [...searchFilter.params, limit, offset]
+        );
         res.render('admin/subjects', {
             active: 'subjects',
-            subjects: subjects
+            subjects,
+            search,
+            pagination: buildPaginationMeta(countRow.total, page, limit),
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/admin/dashboard' },
+                { name: 'Subjects' }
+            ]
         });
     } catch (error) {
         console.error(error);
@@ -129,7 +292,12 @@ const showAddSubjectForm = async (req, res) => {
             active: 'subjects',
             action: 'add',
             subject: {},
-            departments: departments
+            departments: departments,
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/admin/dashboard' },
+                { name: 'Subjects', link: '/admin/subjects' },
+                { name: 'Add Subject' }
+            ]
         });
     } catch (error) {
         console.error(error);
@@ -168,7 +336,12 @@ const showEditSubjectForm = async (req, res) => {
             active: 'subjects',
             action: 'edit',
             subject: subjects[0],
-            departments: departments
+            departments: departments,
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/admin/dashboard' },
+                { name: 'Subjects', link: '/admin/subjects' },
+                { name: 'Edit Subject' }
+            ]
         });
     } catch (error) {
         console.error(error);
@@ -208,25 +381,42 @@ const deleteSubject = async (req, res) => {
     }
 };
 
-const bcrypt = require('bcrypt');
-
-// ... (keep existing functions like getDashboard, department and subject management)
-
 // --- INSTRUCTOR MANAGEMENT ---
 
 const listInstructors = async (req, res) => {
+    const { search, page, limit, offset } = parseListParams(req.query);
     try {
-        const query = `
-            SELECT i.instructor_id, u.username, d.department_name, u.user_id
-            FROM instructors i
-            JOIN users u ON i.user_id = u.user_id
-            LEFT JOIN departments d ON i.department_id = d.department_id
-            ORDER BY u.username
-        `;
-        const [instructors] = await pool.query(query);
+        const searchFilter = buildSearchFilter(search, ['u.username', 'd.department_name']);
+        const whereClause = searchFilter.clause ? `WHERE ${searchFilter.clause}` : '';
+
+        const [[countRow]] = await pool.query(
+            `SELECT COUNT(*) AS total
+             FROM instructors i
+             JOIN users u ON i.user_id = u.user_id
+             LEFT JOIN departments d ON i.department_id = d.department_id
+             ${whereClause}`,
+            searchFilter.params
+        );
+
+        const [instructors] = await pool.query(
+            `SELECT i.instructor_id, u.username, d.department_name, u.user_id
+             FROM instructors i
+             JOIN users u ON i.user_id = u.user_id
+             LEFT JOIN departments d ON i.department_id = d.department_id
+             ${whereClause}
+             ORDER BY u.username
+             LIMIT ? OFFSET ?`,
+            [...searchFilter.params, limit, offset]
+        );
         res.render('admin/instructors', {
             active: 'instructors',
-            instructors: instructors
+            instructors,
+            search,
+            pagination: buildPaginationMeta(countRow.total, page, limit),
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/admin/dashboard' },
+                { name: 'Instructors' }
+            ]
         });
     } catch (error) {
         console.error(error);
@@ -242,7 +432,12 @@ const showAddInstructorForm = async (req, res) => {
             active: 'instructors',
             action: 'add',
             instructor: {},
-            departments: departments
+            departments: departments,
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/admin/dashboard' },
+                { name: 'Instructors', link: '/admin/instructors' },
+                { name: 'Add Instructor' }
+            ]
         });
     } catch (error) {
         console.error(error);
@@ -307,7 +502,12 @@ const showEditInstructorForm = async (req, res) => {
             active: 'instructors',
             action: 'edit',
             instructor: instructors[0],
-            departments: departments
+            departments: departments,
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/admin/dashboard' },
+                { name: 'Instructors', link: '/admin/instructors' },
+                { name: 'Edit Instructor' }
+            ]
         });
     } catch (error) {
         console.error(error);
@@ -375,38 +575,235 @@ const resetInstructorPassword = async (req, res) => {
     }
 };
 
-const getStudents = (req, res) => {
-    res.render('admin/students', { // Assuming you will create this view
-        user: req.user,
-        active: 'students'
+// --- STUDENT MANAGEMENT ---
+
+const listStudents = async (req, res) => {
+    const { search, page, limit, offset } = parseListParams(req.query);
+    try {
+        const searchFilter = buildSearchFilter(search, ['u.username', 's.course', 'CAST(s.year_level AS CHAR)']);
+        const whereClause = searchFilter.clause ? `WHERE ${searchFilter.clause}` : '';
+
+        const [[countRow]] = await pool.query(
+            `SELECT COUNT(*) AS total
+             FROM students s
+             JOIN users u ON s.user_id = u.user_id
+             ${whereClause}`,
+            searchFilter.params
+        );
+
+        const [students] = await pool.query(
+            `SELECT s.student_id, u.username, s.course, s.year_level, u.user_id
+             FROM students s
+             JOIN users u ON s.user_id = u.user_id
+             ${whereClause}
+             ORDER BY u.username
+             LIMIT ? OFFSET ?`,
+            [...searchFilter.params, limit, offset]
+        );
+        res.render('admin/students', {
+            active: 'students',
+            students,
+            search,
+            pagination: buildPaginationMeta(countRow.total, page, limit),
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/admin/dashboard' },
+                { name: 'Students' }
+            ]
+        });
+    } catch (error) {
+        console.error(error);
+        req.flash('error_msg', 'Could not fetch students.');
+        res.redirect('/admin/dashboard');
+    }
+};
+
+const showAddStudentForm = (req, res) => {
+    res.render('admin/student_form', {
+        active: 'students',
+        action: 'add',
+        student: {},
+        breadcrumbs: [
+            { name: 'Dashboard', link: '/admin/dashboard' },
+            { name: 'Students', link: '/admin/students' },
+            { name: 'Add Student' }
+        ]
     });
 };
 
-const getResultsPage = async (req, res) => {
+const addStudent = async (req, res) => {
+    const { username, password, course, year_level } = req.body;
+    if (!username || !password || !course || !year_level) {
+        req.flash('error_msg', 'All fields are required.');
+        return res.redirect('/admin/students/add');
+    }
+
+    const connection = await pool.getConnection();
     try {
+        await connection.beginTransaction();
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const [userResult] = await connection.query(
+            'INSERT INTO users (username, password, role) VALUES (?, ?, ?)',
+            [username, hashedPassword, 'student']
+        );
+        const newUserId = userResult.insertId;
+
+        await connection.query(
+            'INSERT INTO students (user_id, course, year_level) VALUES (?, ?, ?)',
+            [newUserId, course, year_level]
+        );
+
+        await connection.commit();
+        req.flash('success_msg', 'Student added successfully.');
+        res.redirect('/admin/students');
+
+    } catch (error) {
+        await connection.rollback();
+        console.error(error);
+        req.flash('error_msg', 'Could not add student. Username may already exist.');
+        res.redirect('/admin/students');
+    } finally {
+        connection.release();
+    }
+};
+
+const showEditStudentForm = async (req, res) => {
+    try {
+        const { id } = req.params; // student_id
         const query = `
-            SELECT 
+            SELECT s.student_id, s.course, s.year_level, u.username, u.user_id
+            FROM students s
+            JOIN users u ON s.user_id = u.user_id
+            WHERE s.student_id = ?
+        `;
+        const [students] = await pool.query(query, [id]);
+        if (students.length === 0) {
+            req.flash('error_msg', 'Student not found.');
+            return res.redirect('/admin/students');
+        }
+        res.render('admin/student_form', {
+            active: 'students',
+            action: 'edit',
+            student: students[0],
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/admin/dashboard' },
+                { name: 'Students', link: '/admin/students' },
+                { name: 'Edit Student' }
+            ]
+        });
+    } catch (error) {
+        console.error(error);
+        req.flash('error_msg', 'Server error.');
+        res.redirect('/admin/students');
+    }
+};
+
+const editStudent = async (req, res) => {
+    const { id } = req.params; // student_id
+    const { username, course, year_level, user_id } = req.body;
+    try {
+        if (!username || !course || !year_level) {
+            req.flash('error_msg', 'All fields are required.');
+            return res.redirect(`/admin/students/edit/${id}`);
+        }
+        
+        await pool.query('UPDATE users SET username = ? WHERE user_id = ?', [username, user_id]);
+        await pool.query('UPDATE students SET course = ?, year_level = ? WHERE student_id = ?', [course, year_level, id]);
+
+        req.flash('success_msg', 'Student updated successfully.');
+        res.redirect('/admin/students');
+    } catch (error) {
+        console.error(error);
+        req.flash('error_msg', 'Could not update student. Username may already be in use.');
+        res.redirect('/admin/students');
+    }
+};
+
+const deleteStudent = async (req, res) => {
+    try {
+        const { id } = req.params; // student_id
+        const [students] = await pool.query('SELECT user_id FROM students WHERE student_id = ?', [id]);
+        if (students.length > 0) {
+            const userId = students[0].user_id;
+            await pool.query('DELETE FROM users WHERE user_id = ?', [userId]); // Cascade delete will handle the students table
+            req.flash('success_msg', 'Student deleted successfully.');
+        } else {
+            req.flash('error_msg', 'Student not found.');
+        }
+        res.redirect('/admin/students');
+    } catch (error) {
+        console.error(error);
+        req.flash('error_msg', 'Could not delete student.');
+        res.redirect('/admin/students');
+    }
+};
+
+const resetStudentPassword = async (req, res) => {
+    try {
+        const { id } = req.params; // user_id
+        const newPassword = 'password123'; // Default reset password
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+        
+        await pool.query('UPDATE users SET password = ? WHERE user_id = ?', [hashedPassword, id]);
+        
+        req.flash('success_msg', `Password reset successfully to: ${newPassword}`);
+        res.redirect('/admin/students');
+    } catch (error) {
+        console.error(error);
+        req.flash('error_msg', 'Could not reset password.');
+        res.redirect('/admin/students');
+    }
+};
+
+const getResultsPage = async (req, res) => {
+    const { search, page, limit, offset } = parseListParams(req.query);
+    try {
+        const searchFilter = buildSearchFilter(search, ['u.username', 'es.title']);
+        const whereClause = searchFilter.clause ? `WHERE ${searchFilter.clause}` : '';
+
+        const [[countRow]] = await pool.query(
+            `SELECT COUNT(*) AS total
+             FROM exam_results er
+             JOIN students s ON er.student_id = s.student_id
+             JOIN users u ON s.user_id = u.user_id
+             JOIN exam_sets es ON er.exam_id = es.exam_id
+             ${whereClause}`,
+            searchFilter.params
+        );
+
+        const [results] = await pool.query(
+            `SELECT 
                 u.username AS student_name,
                 es.title AS exam_title,
                 er.score,
                 er.student_id,
-                er.exam_id
+                er.exam_id,
+                er.submission_date
             FROM exam_results er
             JOIN students s ON er.student_id = s.student_id
             JOIN users u ON s.user_id = u.user_id
             JOIN exam_sets es ON er.exam_id = es.exam_id
-            ORDER BY u.username, es.title;
-        `;
-        const [results] = await pool.query(query);
+            ${whereClause}
+            ORDER BY er.submission_date DESC
+            LIMIT ? OFFSET ?`,
+            [...searchFilter.params, limit, offset]
+        );
 
         res.render('admin/results', {
             user: req.user,
             active: 'results',
-            results: results
+            results,
+            search,
+            pagination: buildPaginationMeta(countRow.total, page, limit),
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/admin/dashboard' },
+                { name: 'Results' }
+            ]
         });
     } catch (error) {
         console.error(error);
-        res.status(500).send('Server Error');
+        req.flash('error_msg', 'Could not load results.');
+        res.redirect('/admin/dashboard');
     }
 };
 
@@ -424,7 +821,19 @@ module.exports = {
     showEditSubjectForm,
     editSubject,
     deleteSubject,
-    getInstructors,
-    getStudents,
-    getResultsPage
+    listStudents,
+    showAddStudentForm,
+    addStudent,
+    showEditStudentForm,
+    editStudent,
+    deleteStudent,
+    resetStudentPassword,
+    showAddInstructorForm,
+    listInstructors,
+    addInstructor,
+    deleteInstructor,
+    editInstructor,
+    showEditInstructorForm,
+    resetInstructorPassword,
+    getResultsPage,
 };

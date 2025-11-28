@@ -1,7 +1,81 @@
-<%- include('../partials/header', { user: user }) %>
-<%- include('../partials/navbar', { user: user, active: 'exams' }) %>
-<div class="content-container">
-    <h2>My Exams</h2>
-    <p>My Exams page content goes here.</p>
-</div>
+<%- include('../partials/header', { pageTitle: 'My Exams · Student', bodyClass: 'layout-admin', active: 'exams' }) %>
+<%- include('../partials/alerts') %>
+
+<section class="page-content">
+    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
+    <div class="page-header">
+        <div>
+            <p class="eyebrow">Exams</p>
+            <h1>My Exams</h1>
+            <p class="page-subtitle">View all available exams and track your completion status.</p>
+        </div>
+    </div>
+
+    <form method="GET" class="table-toolbar">
+        <select name="status" class="table-filter" onchange="this.form.submit()">
+            <option value="all" <%= statusFilter === 'all' ? 'selected' : '' %>>All Status</option>
+            <option value="available" <%= statusFilter === 'available' ? 'selected' : '' %>>Available</option>
+            <option value="completed" <%= statusFilter === 'completed' ? 'selected' : '' %>>Completed</option>
+            <option value="closed" <%= statusFilter === 'closed' ? 'selected' : '' %>>Closed</option>
+        </select>
+    </form>
+
+    <div class="table-card">
+        <table class="data-table modern">
+            <thead>
+                <tr>
+                    <th>Exam Title</th>
+                    <th>Subject</th>
+                    <th>Instructor</th>
+                    <th>Time Limit</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (exams.length > 0) { %>
+                    <% exams.forEach(exam => { %>
+                        <tr>
+                            <td>
+                                <strong><%= exam.title %></strong>
+                                <% if (exam.description) { %>
+                                    <br><small class="text-muted"><%= exam.description.substring(0, 60) %><%= exam.description.length > 60 ? '...' : '' %></small>
+                                <% } %>
+                            </td>
+                            <td><%= exam.subject_name || 'N/A' %></td>
+                            <td><%= exam.instructor_name || 'Unassigned' %></td>
+                            <td><%= exam.time_limit %> min</td>
+                            <td>
+                                <% if (exam.exam_status === 'completed') { %>
+                                    <span class="status-chip success">Completed</span>
+                                    <br><small class="text-muted">Score: <%= exam.score %>%</small>
+                                <% } else if (exam.exam_status === 'closed') { %>
+                                    <span class="status-chip danger">Closed</span>
+                                <% } else if (exam.exam_status === 'scheduled') { %>
+                                    <span class="status-chip warning">Scheduled</span>
+                                <% } else { %>
+                                    <span class="status-chip">Available</span>
+                                <% } %>
+                            </td>
+                            <td>
+                                <% if (exam.exam_status === 'completed') { %>
+                                    <a href="/student/scores/<%= exam.exam_id %>" class="btn btn-ghost btn-sm">View Result</a>
+                                <% } else if (exam.exam_status === 'available') { %>
+                                    <a href="/student/exams/<%= exam.exam_id %>" class="btn btn-accent btn-sm">Take Exam</a>
+                                <% } else { %>
+                                    <span class="text-muted">—</span>
+                                <% } %>
+                            </td>
+                        </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr>
+                        <td colspan="6" class="empty-state">No exams found.</td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+</section>
+
 <%- include('../partials/footer') %>

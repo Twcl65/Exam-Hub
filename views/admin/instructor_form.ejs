@@ -1,48 +1,45 @@
-<%- include('../partials/header') %>
-<%- include('../partials/navbar', { active: 'instructors' }) %>
+<%- include('../partials/header', { pageTitle: (action === 'edit' ? 'Edit' : 'Add') + ' Instructor', bodyClass: 'layout-admin', active: 'instructors' }) %>
+<%- include('../partials/alerts') %>
 
-<div class="container mt-4">
-    <div class="card">
-        <div class="card-header">
-            <h2><%= action === 'edit' ? 'Edit' : 'Add' %> Instructor</h2>
+<section class="page-content">
+    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
+    <div class="form-card">
+        <div class="form-header">
+            <div>
+                <p class="eyebrow">People</p>
+                <h1><%= action === 'edit' ? 'Edit Instructor' : 'Add Instructor' %></h1>
+            </div>
         </div>
-        <div class="card-body">
-            <form action="<%= action === 'edit' ? '/admin/instructors/edit/' + instructor.instructor_id : '/admin/instructors/add' %>" method="POST">
-                
-                <% if (action === 'edit') { %>
-                    <input type="hidden" name="user_id" value="<%= instructor.user_id %>">
-                <% } %>
+        <form action="<%= action === 'edit' ? '/admin/instructors/edit/' + instructor.instructor_id : '/admin/instructors/add' %>" method="POST" class="stacked-form">
+            <% if (action === 'edit') { %>
+                <input type="hidden" name="user_id" value="<%= instructor.user_id %>">
+            <% } %>
 
-                <div class="mb-3">
-                    <label for="username" class="form-label">Username</label>
-                    <input type="text" class="form-control" id="username" name="username" value="<%= instructor.username || '' %>" required>
-                </div>
+            <label class="form-label" for="username">Username</label>
+            <input type="text" id="username" name="username" class="input-control" value="<%= instructor.username || '' %>" required>
 
-                <% if (action === 'add') { %>
-                    <div class="mb-3">
-                        <label for="password" class="form-label">Password</label>
-                        <input type="password" class="form-control" id="password" name="password" required>
-                        <div class="form-text">A temporary password for the new instructor.</div>
-                    </div>
-                <% } %>
-                
-                <div class="mb-3">
-                    <label for="department_id" class="form-label">Department</label>
-                    <select class="form-select" id="department_id" name="department_id" required>
-                        <option value="">Select a Department</option>
-                        <% departments.forEach(dept => { %>
-                            <option value="<%= dept.department_id %>" <%= (instructor.department_id == dept.department_id) ? 'selected' : '' %>>
-                                <%= dept.department_name %>
-                            </option>
-                        <% }); %>
-                    </select>
-                </div>
+            <% if (action === 'add') { %>
+                <label class="form-label" for="password">Temporary Password</label>
+                <input type="password" id="password" name="password" class="input-control" required>
+                <p class="form-hint">Share this password securely; instructors will change it on first login.</p>
+            <% } %>
 
-                <button type="submit" class="btn btn-primary"><%= action === 'edit' ? 'Update' : 'Add' %> Instructor</button>
-                <a href="/admin/instructors" class="btn btn-secondary">Cancel</a>
-            </form>
-        </div>
+            <label class="form-label" for="department_id">Department</label>
+            <select id="department_id" name="department_id" class="input-control" required>
+                <option value="">Select Department</option>
+                <% departments.forEach(dept => { %>
+                    <option value="<%= dept.department_id %>" <%= (instructor.department_id == dept.department_id) ? 'selected' : '' %>>
+                        <%= dept.department_name %>
+                    </option>
+                <% }) %>
+            </select>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary"><%= action === 'edit' ? 'Save Changes' : 'Create Instructor' %></button>
+                <a href="/admin/instructors" class="btn btn-ghost">Cancel</a>
+            </div>
+        </form>
     </div>
-</div>
+</section>
 
 <%- include('../partials/footer') %>

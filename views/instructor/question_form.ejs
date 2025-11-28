@@ -1,0 +1,65 @@
+<%- include('../partials/header', { pageTitle: (action === 'add' ? 'Add Question' : 'Edit Question'), bodyClass: 'layout-admin', active: 'questions' }) %>
+<%- include('../partials/alerts') %>
+
+<section class="page-content">
+    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
+    <div class="form-card">
+        <div class="form-header">
+            <div>
+                <p class="eyebrow">Question Bank</p>
+                <h1><%= action === 'add' ? 'Add Question' : 'Update Question' %></h1>
+                <p class="page-subtitle">Capture clear choices and mark the correct answer.</p>
+            </div>
+        </div>
+        <form action="/instructor/questions/<%= action === 'add' ? 'add' : 'edit/' + question.question_id %>" method="POST" class="stacked-form">
+            <label class="form-label" for="exam_id">Exam</label>
+            <select id="exam_id" name="exam_id" class="input-control" required>
+                <option value="">Select an Exam</option>
+                <% exams.forEach(exam => { %>
+                    <option value="<%= exam.exam_id %>" <%= question.exam_id === exam.exam_id ? 'selected' : '' %>><%= exam.title %></option>
+                <% }) %>
+            </select>
+
+            <label class="form-label" for="question_text">Question Text</label>
+            <textarea id="question_text" name="question_text" rows="4" class="input-control" required><%= question.question_text || '' %></textarea>
+
+            <div class="grid-two">
+                <div>
+                    <label class="form-label" for="choice_a">Choice A</label>
+                    <input type="text" id="choice_a" name="choice_a" class="input-control" value="<%= question.choice_a || '' %>" required>
+                </div>
+                <div>
+                    <label class="form-label" for="choice_b">Choice B</label>
+                    <input type="text" id="choice_b" name="choice_b" class="input-control" value="<%= question.choice_b || '' %>" required>
+                </div>
+            </div>
+
+            <div class="grid-two">
+                <div>
+                    <label class="form-label" for="choice_c">Choice C</label>
+                    <input type="text" id="choice_c" name="choice_c" class="input-control" value="<%= question.choice_c || '' %>" required>
+                </div>
+                <div>
+                    <label class="form-label" for="choice_d">Choice D</label>
+                    <input type="text" id="choice_d" name="choice_d" class="input-control" value="<%= question.choice_d || '' %>" required>
+                </div>
+            </div>
+
+            <label class="form-label" for="correct_answer">Correct Answer</label>
+            <select id="correct_answer" name="correct_answer" class="input-control" required>
+                <option value="">Select the correct choice</option>
+                <option value="A" <%= question.correct_answer === 'A' ? 'selected' : '' %>>Choice A</option>
+                <option value="B" <%= question.correct_answer === 'B' ? 'selected' : '' %>>Choice B</option>
+                <option value="C" <%= question.correct_answer === 'C' ? 'selected' : '' %>>Choice C</option>
+                <option value="D" <%= question.correct_answer === 'D' ? 'selected' : '' %>>Choice D</option>
+            </select>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary"><%= action === 'add' ? 'Save Question' : 'Update Question' %></button>
+                <a href="/instructor/questions" class="btn btn-ghost">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<%- include('../partials/footer') %>

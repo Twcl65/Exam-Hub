@@ -1,22 +1,25 @@
-<%- include('../partials/header') %>
-<%- include('../partials/navbar', { active: 'departments' }) %>
+<%- include('../partials/header', { pageTitle: (action === 'edit' ? 'Edit' : 'Add') + ' Department', bodyClass: 'layout-admin', active: 'departments' }) %>
+<%- include('../partials/alerts') %>
 
-<div class="container mt-4">
-    <div class="card">
-        <div class="card-header">
-            <h2><%= action === 'edit' ? 'Edit' : 'Add' %> Department</h2>
+<section class="page-content">
+    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
+    <div class="form-card">
+        <div class="form-header">
+            <div>
+                <p class="eyebrow">Academic Catalog</p>
+                <h1><%= action === 'edit' ? 'Edit Department' : 'Add Department' %></h1>
+                <p class="page-subtitle">Keep department names concise and standardized.</p>
+            </div>
         </div>
-        <div class="card-body">
-            <form action="<%= action === 'edit' ? '/admin/departments/edit/' + department.department_id : '/admin/departments/add' %>" method="POST">
-                <div class="mb-3">
-                    <label for="department_name" class="form-label">Department Name</label>
-                    <input type="text" class="form-control" id="department_name" name="department_name" value="<%= department.department_name || '' %>" required>
-                </div>
-                <button type="submit" class="btn btn-primary"><%= action === 'edit' ? 'Update' : 'Add' %> Department</button>
-                <a href="/admin/departments" class="btn btn-secondary">Cancel</a>
-            </form>
-        </div>
+        <form action="<%= action === 'edit' ? '/admin/departments/edit/' + department.department_id : '/admin/departments/add' %>" method="POST" class="stacked-form">
+            <label class="form-label" for="department_name">Department Name</label>
+            <input type="text" id="department_name" name="department_name" class="input-control" value="<%= department.department_name || '' %>" required>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary"><%= action === 'edit' ? 'Update Department' : 'Create Department' %></button>
+                <a href="/admin/departments" class="btn btn-ghost">Cancel</a>
+            </div>
+        </form>
     </div>
-</div>
+</section>
 
 <%- include('../partials/footer') %>

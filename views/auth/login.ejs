@@ -4,22 +4,311 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login - Online Exam USTP WebSystem</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/styles.css">
+    <style>
+        :root {
+            --navy-900: #06122a;
+            --navy-700: #0a2342;
+            --navy-500: #123b72;
+            --navy-100: #eef4ff;
+            --ustp-yellow: #f6b73c;
+            --ustp-yellow-dark: #e79f08;
+            --neutral-100: #f5f6fa;
+            --neutral-200: #eaedf3;
+            --neutral-400: #8a94a6;
+            --neutral-700: #2f3640;
+            --danger: #e05260;
+            --success: #28a745;
+            --radius-md: 16px;
+            --radius-sm: 10px;
+            --shadow-sm: 0 4px 18px rgba(6, 18, 42, 0.08);
+            --shadow-md: 0 12px 30px rgba(6, 18, 42, 0.12);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', Arial, sans-serif;
+            background: linear-gradient(135deg, #0a2342 0%, #123b72 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .auth-container {
+            width: 100%;
+            max-width: 450px;
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 2rem;
+            color: white;
+        }
+
+        .auth-header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+        }
+
+        .auth-header .brand-mark {
+            background: var(--ustp-yellow);
+            color: var(--navy-900);
+            padding: 0.5rem 1rem;
+            border-radius: 999px;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .auth-header p {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .auth-card {
+            background: white;
+            border-radius: var(--radius-md);
+            padding: 2.5rem;
+            box-shadow: var(--shadow-md);
+        }
+
+        .alert {
+            padding: 1rem 1.25rem;
+            border-radius: var(--radius-sm);
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .alert-danger {
+            background: #fef2f2;
+            color: var(--danger);
+            border: 2px solid #fee2e2;
+        }
+
+        .alert-success {
+            background: #f0f9f4;
+            color: var(--success);
+            border: 2px solid #d1fae5;
+        }
+
+        .alert-close {
+            background: none;
+            border: none;
+            font-size: 1.25rem;
+            cursor: pointer;
+            color: inherit;
+            opacity: 0.6;
+            padding: 0;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .alert-close:hover {
+            opacity: 1;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: var(--navy-700);
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            border: 2px solid var(--neutral-200);
+            border-radius: var(--radius-sm);
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.2s ease;
+            background: white;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--navy-500);
+            box-shadow: 0 0 0 3px rgba(18, 59, 114, 0.1);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 0.875rem 1.5rem;
+            background: var(--navy-700);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            margin-bottom: 0.75rem;
+        }
+
+        .btn-primary:hover {
+            background: var(--navy-900);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(6, 18, 42, 0.2);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            width: 100%;
+            padding: 0.875rem 1.5rem;
+            background: var(--neutral-200);
+            color: var(--navy-700);
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            margin-bottom: 1rem;
+        }
+
+        .btn-secondary:hover {
+            background: var(--neutral-400);
+            color: white;
+        }
+
+        .auth-footer {
+            text-align: center;
+            margin-top: 1.5rem;
+            color: white;
+            font-size: 0.9rem;
+        }
+
+        .auth-footer a {
+            color: var(--ustp-yellow);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .auth-footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
 </head>
 <body>
-    <div class="login-container">
-        <form action="/auth/login" method="POST" class="login-form">
-            <h2>Login</h2>
-            <div class="form-group">
-                <label for="username">Username</label>
-                <input type="text" id="username" name="username" required>
+    <div class="auth-container">
+        <div class="auth-header">
+            <h1>
+                <span class="brand-mark">USTP</span>
+                Online Exam System
+            </h1>
+            <p>Sign in to your account</p>
+        </div>
+
+        <div class="auth-card">
+            <% if (typeof error_msg !== 'undefined' && error_msg.length > 0) { %>
+                <div class="alert alert-danger">
+                    <span><%= error_msg[0] %></span>
+                    <button type="button" class="alert-close" onclick="this.parentElement.remove()">×</button>
+                </div>
+            <% } %>
+            <% if (typeof success_msg !== 'undefined' && success_msg.length > 0) { %>
+                <div class="alert alert-success">
+                    <span><%= success_msg[0] %></span>
+                    <button type="button" class="alert-close" onclick="this.parentElement.remove()">×</button>
+                </div>
+            <% } %>
+
+            <form action="/auth/login" method="POST" id="login-form">
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <input 
+                        type="text" 
+                        id="username" 
+                        name="username" 
+                        autocomplete="username" 
+                        required
+                        placeholder="Enter your username"
+                    >
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input 
+                        type="password" 
+                        id="password" 
+                        name="password" 
+                        autocomplete="current-password" 
+                        required
+                        placeholder="Enter your password"
+                    >
+                </div>
+                <button type="submit" class="btn-primary">Login</button>
+                <button type="button" class="btn-secondary" onclick="resetPassword()">Reset Password</button>
+            </form>
+
+            <div class="auth-footer">
+                <p>Don't have an account? <a href="/auth/register">Register</a></p>
             </div>
-            <div class="form-group">
-                <label for="password">Password</label>
-                <input type="password" id="password" name="password" required>
-            </div>
-            <button type="submit" class="login-button">Login</button>
-        </form>
+        </div>
     </div>
+
+    <script>
+        async function resetPassword() {
+            const username = prompt('Please enter your username:');
+            if (!username) {
+                return;
+            }
+
+            const password = prompt('Please enter your new password:');
+            if (!password) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/auth/reset-password', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ username, password }),
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    alert(result.message);
+                } else {
+                    alert(`Error: ${result.message}`);
+                }
+            } catch (error) {
+                console.error('Error resetting password:', error);
+                alert('An error occurred while resetting the password.');
+            }
+        }
+    </script>
 </body>
 </html>

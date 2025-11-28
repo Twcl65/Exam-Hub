@@ -1,44 +1,27 @@
-<nav class="navbar">
-    <ul>
-        <% if (user?.role === 'head') { %>
-            <li class="<%= active === 'dashboard' ? 'active' : '' %>">
-                <a href="/admin/dashboard">Dashboard</a>
-            </li>
-            <li class="<%= active === 'departments' ? 'active' : '' %>">
-                <a href="/admin/departments">Departments</a>
-            </li>
-            <li class="<%= active === 'subjects' ? 'active' : '' %>">
-                <a href="/admin/subjects">Subjects</a>
-            </li>
-            <li class="<%= active === 'instructors' ? 'active' : '' %>">
-                <a href="/admin/instructors">Instructors</a>
-            </li>
-            <li class="<%= active === 'students' ? 'active' : '' %>">
-                <a href="/admin/students">Students</a>
-            </li>
-        <% } else if (user?.role === 'instructor') { %>
-            <li class="<%= active === 'dashboard' ? 'active' : '' %>">
-                <a href="/instructor/dashboard">Dashboard</a>
-            </li>
-            <li class="<%= active === 'questions' ? 'active' : '' %>">
-                <a href="/instructor/questions">Question Bank</a>
-            </li>
-            <li class="<%= active === 'exams' ? 'active' : '' %>">
-                <a href="/instructor/exams">Exams</a>
-            </li>
-            <li class="<%= active === 'results' ? 'active' : '' %>">
-                <a href="/instructor/results">Results</a>
-            </li>
-        <% } else if (user?.role === 'student') { %>
-            <li class="<%= active === 'dashboard' ? 'active' : '' %>">
-                <a href="/student/dashboard">Dashboard</a>
-            </li>
-            <li class="<%= active === 'exams' ? 'active' : '' %>">
-                <a href="/student/exams">My Exams</a>
-            </li>
-            <li class="<%= active === 'scores' ? 'active' : '' %>">
-                <a href="/student/scores">My Scores</a>
-            </li>
-        <% } %>
-    </ul>
+<% 
+    // Get active state from local variable or passed parameter
+    const currentActive = typeof active !== 'undefined' ? active : (typeof pageActive !== 'undefined' ? pageActive : '');
+    const userRole = user?.role || '';
+%>
+<nav class="page-nav">
+    <% if (userRole === 'head') { %>
+        <a class="nav-link <%= currentActive === 'dashboard' ? 'is-active' : '' %>" href="/admin/dashboard">Dashboard</a>
+        <a class="nav-link <%= currentActive === 'departments' ? 'is-active' : '' %>" href="/admin/departments">Departments</a>
+        <a class="nav-link <%= currentActive === 'subjects' ? 'is-active' : '' %>" href="/admin/subjects">Subjects</a>
+        <a class="nav-link <%= currentActive === 'instructors' ? 'is-active' : '' %>" href="/admin/instructors">Instructors</a>
+        <a class="nav-link <%= currentActive === 'students' ? 'is-active' : '' %>" href="/admin/students">Students</a>
+        <a class="nav-link <%= currentActive === 'results' ? 'is-active' : '' %>" href="/admin/results">Results</a>
+    <% } else if (userRole === 'instructor') { %>
+        <a class="nav-link <%= currentActive === 'dashboard' ? 'is-active' : '' %>" href="/instructor/dashboard">Dashboard</a>
+        <a class="nav-link <%= currentActive === 'questions' ? 'is-active' : '' %>" href="/instructor/questions">Question Bank</a>
+        <a class="nav-link <%= currentActive === 'exams' ? 'is-active' : '' %>" href="/instructor/exams">Exams</a>
+        <a class="nav-link <%= currentActive === 'results' ? 'is-active' : '' %>" href="/instructor/results">Results</a>
+        <a class="nav-link <%= currentActive === 'activity' ? 'is-active' : '' %>" href="/instructor/activity">Activity</a>
+        <a class="nav-link <%= currentActive === 'profile' ? 'is-active' : '' %>" href="/instructor/profile">Profile</a>
+    <% } else if (userRole === 'student') { %>
+        <a class="nav-link <%= currentActive === 'dashboard' ? 'is-active' : '' %>" href="/student/dashboard">Dashboard</a>
+        <a class="nav-link <%= currentActive === 'exams' ? 'is-active' : '' %>" href="/student/exams">My Exams</a>
+        <a class="nav-link <%= currentActive === 'scores' ? 'is-active' : '' %>" href="/student/scores">My Scores</a>
+        <a class="nav-link <%= currentActive === 'profile' ? 'is-active' : '' %>" href="/student/profile">Profile</a>
+    <% } %>
 </nav>

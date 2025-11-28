@@ -1,0 +1,15 @@
+<div class="alert-stack">
+    <% if (success_msg && success_msg.length) { %>
+        <div class="alert-card success">
+            <span><%= success_msg[0] %></span>
+            <button type="button" class="btn-close" aria-label="Close" onclick="this.parentElement.remove()"></button>
+        </div>
+    <% } %>
+    <% if (error_msg && error_msg.length) { %>
+        <div class="alert-card danger">
+            <span><%= error_msg[0] %></span>
+            <button type="button" class="btn-close" aria-label="Close" onclick="this.parentElement.remove()"></button>
+        </div>
+    <% } %>
+</div>
+

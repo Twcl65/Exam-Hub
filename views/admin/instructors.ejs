@@ -1,48 +1,63 @@
-<%- include('../partials/header') %>
-<%- include('../partials/navbar', { active: 'instructors' }) %>
+<%- include('../partials/header', { pageTitle: 'Instructors · Admin', bodyClass: 'layout-admin', active: 'instructors' }) %>
+<%- include('../partials/alerts') %>
 
-<div class="container mt-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2>Manage Instructors</h2>
-        <a href="/admin/instructors/add" class="btn btn-primary">Add New Instructor</a>
-    </div>
-
-    <div class="card">
-        <div class="card-body">
-            <table class="table table-striped table-hover">
-                <thead>
-                    <tr>
-                        <th>Username</th>
-                        <th>Department</th>
-                        <th style="width: 25%;">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <% if (instructors.length > 0) { %>
-                        <% instructors.forEach(inst => { %>
-                            <tr>
-                                <td><%= inst.username %></td>
-                                <td><%= inst.department_name || 'N/A' %></td>
-                                <td>
-                                    <a href="/admin/instructors/edit/<%= inst.instructor_id %>" class="btn btn-sm btn-warning">Edit</a>
-                                    <form action="/admin/instructors/reset-password/<%= inst.user_id %>" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to reset this password?');">
-                                        <button type="submit" class="btn btn-sm btn-secondary">Reset Pass</button>
-                                    </form>
-                                    <form action="/admin/instructors/delete/<%= inst.instructor_id %>" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this instructor?');">
-                                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
-                                    </form>
-                                </td>
-                            </tr>
-                        <% }); %>
-                    <% } else { %>
-                        <tr>
-                            <td colspan="3" class="text-center">No instructors found.</td>
-                        </tr>
-                    <% } %>
-                </tbody>
-            </table>
+<section class="page-content">
+    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
+    <div class="page-header">
+        <div>
+            <p class="eyebrow">People</p>
+            <h1>Instructors</h1>
+            <p class="page-subtitle">Control who can create exams and manage subjects.</p>
         </div>
+        <a href="/admin/instructors/add" class="btn btn-accent">Add Instructor</a>
     </div>
-</div>
+
+    <form method="GET" class="table-toolbar">
+        <input type="text" name="q" placeholder="Search name or department" value="<%= search || '' %>" class="table-search" />
+        <select name="limit" class="table-filter">
+            <option value="10" <%= (pagination && pagination.limit === 10) ? 'selected' : '' %>>10 rows</option>
+            <option value="20" <%= (pagination && pagination.limit === 20) ? 'selected' : '' %>>20 rows</option>
+            <option value="50" <%= (pagination && pagination.limit === 50) ? 'selected' : '' %>>50 rows</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Apply</button>
+    </form>
+
+    <div class="table-card">
+        <table class="data-table modern">
+            <thead>
+                <tr>
+                    <th>Username</th>
+                    <th>Department</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (instructors.length) { %>
+                    <% instructors.forEach(inst => { %>
+                        <tr>
+                            <td><%= inst.username %></td>
+                            <td><%= inst.department_name || 'N/A' %></td>
+                            <td class="text-end">
+                                <a href="/admin/instructors/edit/<%= inst.instructor_id %>" class="btn btn-ghost">Edit</a>
+                                <form action="/admin/instructors/reset-password/<%= inst.user_id %>" method="POST" class="inline-form" onsubmit="return confirm('Reset password for this instructor?');">
+                                    <button type="submit" class="btn btn-secondary">Reset Password</button>
+                                </form>
+                                <form action="/admin/instructors/delete/<%= inst.instructor_id %>" method="POST" class="inline-form" onsubmit="return confirm('Delete this instructor?');">
+                                    <button type="submit" class="btn btn-danger">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr>
+                        <td colspan="3" class="empty-state">No instructors found.</td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
+    <%- include('../partials/pagination', { pagination, search }) %>
+</section>
 
 <%- include('../partials/footer') %>

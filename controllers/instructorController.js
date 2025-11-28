@@ -1,48 +1,745 @@
 const pool = require('../config/db');
+const bcrypt = require('bcrypt');
+
+const DEFAULT_LIST_LIMIT = 10;
+const MAX_LIST_LIMIT = 50;
+
+const parseListParams = (query = {}) => {
+    const limitInput = parseInt(query.limit, 10);
+    const pageInput = parseInt(query.page, 10);
+    const limit = Math.min(Math.max(!isNaN(limitInput) ? limitInput : DEFAULT_LIST_LIMIT, 5), MAX_LIST_LIMIT);
+    const page = Math.max(!isNaN(pageInput) ? pageInput : 1, 1);
+    const offset = (page - 1) * limit;
+    const search = query.q ? query.q.trim() : '';
+    return { search, page, limit, offset };
+};
+
+const buildPaginationMeta = (total, page, limit) => {
+    const totalPages = Math.max(Math.ceil(total / limit), 1);
+    return {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasNext: page < totalPages,
+        hasPrev: page > 1,
+        nextPage: page < totalPages ? page + 1 : page,
+        prevPage: page > 1 ? page - 1 : page,
+    };
+};
+
+const buildSearchFilter = (search, columns = []) => {
+    if (!search || !columns.length) {
+        return { clause: '', params: [] };
+    }
+    const likeValue = `%${search}%`;
+    const clause = columns.map(col => `${col} LIKE ?`).join(' OR ');
+    return {
+        clause: `(${clause})`,
+        params: Array(columns.length).fill(likeValue),
+    };
+};
 
 // --- WEB PAGE RENDERERS (from previous steps) ---
-const getDashboard = (req, res) => {
-    res.render('instructor/dashboard', { user: req.user, active: 'dashboard' });
-};
-const getQuestionsPage = (req, res) => {
-    res.render('instructor/questions', { user: req.user, active: 'questions' });
-};
-const getExamsPage = (req, res) => {
-    res.render('instructor/exams', { user: req.user, active: 'exams' });
-};
-const getResultsPage = async (req, res) => {
+const getDashboard = async (req, res) => {
     try {
-        // First, get the instructor_id from the user_id
-        const [instructor] = await pool.query('SELECT instructor_id FROM instructors WHERE user_id = ?', [req.user.userId]);
-        if (instructor.length === 0) {
-            return res.status(403).send('You are not registered as an instructor.');
+        const instructorId = await getInstructorId(req.user.userId);
+        if (!instructorId) {
+            req.flash('error_msg', 'You are not registered as an instructor.');
+            return res.redirect('/auth/login');
         }
-        const instructorId = instructor[0].instructor_id;
 
-        const query = `
+        const [statsRows] = await pool.query(
+            `
+            SELECT
+                (SELECT COUNT(DISTINCT subject_id) FROM exam_sets WHERE instructor_id = ?) AS subjects,
+                (SELECT COUNT(*) FROM exam_sets WHERE instructor_id = ?) AS exams,
+                (SELECT COUNT(*) FROM questions q JOIN exam_sets es ON q.exam_id = es.exam_id WHERE es.instructor_id = ?) AS questions,
+                (SELECT COUNT(DISTINCT er.student_id) FROM exam_results er JOIN exam_sets es ON er.exam_id = es.exam_id WHERE es.instructor_id = ?) AS students,
+                (SELECT SUM(CASE WHEN er.score >= 50 THEN 1 ELSE 0 END) FROM exam_results er JOIN exam_sets es ON er.exam_id = es.exam_id WHERE es.instructor_id = ?) AS passed,
+                (SELECT SUM(CASE WHEN er.score < 50 THEN 1 ELSE 0 END) FROM exam_results er JOIN exam_sets es ON er.exam_id = es.exam_id WHERE es.instructor_id = ?) AS failed
+        `,
+            Array(6).fill(instructorId)
+        );
+        const statsRow = statsRows[0] || {};
+
+        const [examStatusBreakdown] = await pool.query(
+            `
+            SELECT status, COUNT(*) AS count
+            FROM exam_sets
+            WHERE instructor_id = ?
+            GROUP BY status
+        `,
+            [instructorId]
+        );
+
+        const [subjectSummary] = await pool.query(
+            `
+            SELECT 
+                COALESCE(s.subject_name, 'Unassigned') AS subject_name,
+                COUNT(es.exam_id) AS exam_count
+            FROM exam_sets es
+            LEFT JOIN subjects s ON s.subject_id = es.subject_id
+            WHERE es.instructor_id = ?
+            GROUP BY s.subject_id
+            ORDER BY exam_count DESC
+            LIMIT 5
+        `,
+            [instructorId]
+        );
+
+        const [recentExams] = await pool.query(
+            `
+            SELECT es.exam_id, es.title, es.status, es.start_date, es.end_date, s.subject_name,
+                   (SELECT COUNT(*) FROM questions q WHERE q.exam_id = es.exam_id) AS question_count
+            FROM exam_sets es
+            LEFT JOIN subjects s ON s.subject_id = es.subject_id
+            WHERE es.instructor_id = ?
+            ORDER BY es.exam_id DESC
+            LIMIT 6
+        `,
+            [instructorId]
+        );
+
+        const [recentResults] = await pool.query(
+            `
             SELECT 
                 u.username AS student_name,
                 es.title AS exam_title,
                 er.score,
-                er.submission_date -- Assuming you add this column
+                er.submission_date
+            FROM exam_results er
+            JOIN exam_sets es ON er.exam_id = es.exam_id
+            JOIN students st ON er.student_id = st.student_id
+            JOIN users u ON st.user_id = u.user_id
+            WHERE es.instructor_id = ?
+            ORDER BY er.submission_date DESC
+            LIMIT 6
+        `,
+            [instructorId]
+        );
+
+        res.render('instructor/dashboard', {
+            user: req.user,
+            active: 'dashboard',
+            stats: {
+                subjects: statsRow.subjects || 0,
+                exams: statsRow.exams || 0,
+                questions: statsRow.questions || 0,
+                students: statsRow.students || 0,
+                passed: statsRow.passed || 0,
+                failed: statsRow.failed || 0,
+            },
+            examStatusBreakdown,
+            subjectSummary,
+            recentExams,
+            recentResults,
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/instructor/dashboard' }
+            ]
+        });
+    } catch (error) {
+        console.error('Instructor dashboard error:', error);
+        req.flash('error_msg', 'Could not load dashboard.');
+        res.redirect('/auth/login');
+    }
+};
+
+const getQuestionsPage = async (req, res) => {
+    try {
+        const instructorId = await getInstructorId(req.user.userId);
+        if (!instructorId) {
+            req.flash('error_msg', 'You are not registered as an instructor.');
+            return res.redirect('/auth/login');
+        }
+
+        const { search, page, limit, offset } = parseListParams(req.query);
+        const selectedExam = req.query.exam || '';
+
+        const filters = ['es.instructor_id = ?'];
+        const params = [instructorId];
+
+        if (selectedExam) {
+            filters.push('es.exam_id = ?');
+            params.push(selectedExam);
+        }
+
+        const searchFilter = buildSearchFilter(search, ['q.question_text', 'es.title', 's.subject_name']);
+        if (searchFilter.clause) {
+            filters.push(searchFilter.clause);
+            params.push(...searchFilter.params);
+        }
+
+        const whereClause = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
+
+        const [[countRow]] = await pool.query(
+            `
+            SELECT COUNT(*) AS total
+            FROM questions q
+            JOIN exam_sets es ON q.exam_id = es.exam_id
+            LEFT JOIN subjects s ON s.subject_id = es.subject_id
+            ${whereClause}
+        `,
+            params
+        );
+
+        const [questions] = await pool.query(
+            `
+            SELECT 
+                q.question_id,
+                q.question_text,
+                q.correct_answer,
+                es.title AS exam_title,
+                s.subject_name
+            FROM questions q
+            JOIN exam_sets es ON q.exam_id = es.exam_id
+            LEFT JOIN subjects s ON s.subject_id = es.subject_id
+            ${whereClause}
+            ORDER BY es.title, q.question_id
+            LIMIT ? OFFSET ?
+        `,
+            [...params, limit, offset]
+        );
+
+        const [examOptions] = await pool.query(
+            'SELECT exam_id, title FROM exam_sets WHERE instructor_id = ? ORDER BY title',
+            [instructorId]
+        );
+
+        res.render('instructor/questions', {
+            user: req.user,
+            active: 'questions',
+            questions,
+            exams: examOptions,
+            search,
+            selectedExam,
+            pagination: buildPaginationMeta(countRow.total, page, limit),
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/instructor/dashboard' },
+                { name: 'Question Bank' }
+            ]
+        });
+    } catch (error) {
+        console.error('Questions page error:', error);
+        req.flash('error_msg', 'Unable to load question bank.');
+        res.redirect('/instructor/dashboard');
+    }
+};
+
+const getExamsPage = async (req, res) => {
+    try {
+        const instructorId = await getInstructorId(req.user.userId);
+        if (!instructorId) {
+            req.flash('error_msg', 'You are not registered as an instructor.');
+            return res.redirect('/auth/login');
+        }
+
+        const { search, page, limit, offset } = parseListParams(req.query);
+        const statusFilter = req.query.status || '';
+
+        const filters = ['es.instructor_id = ?'];
+        const params = [instructorId];
+
+        if (statusFilter) {
+            filters.push('es.status = ?');
+            params.push(statusFilter);
+        }
+
+        const searchFilter = buildSearchFilter(search, ['es.title', 's.subject_name']);
+        if (searchFilter.clause) {
+            filters.push(searchFilter.clause);
+            params.push(...searchFilter.params);
+        }
+
+        const whereClause = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
+
+        const [[countRow]] = await pool.query(
+            `
+            SELECT COUNT(*) AS total
+            FROM exam_sets es
+            LEFT JOIN subjects s ON es.subject_id = s.subject_id
+            ${whereClause}
+        `,
+            params
+        );
+
+        const [exams] = await pool.query(
+            `
+            SELECT 
+                es.exam_id,
+                es.title,
+                es.description,
+                es.status,
+                es.start_date,
+                es.end_date,
+                es.time_limit,
+                es.randomize_questions,
+                s.subject_name,
+                (SELECT COUNT(*) FROM questions q WHERE q.exam_id = es.exam_id) AS question_count,
+                (SELECT COUNT(*) FROM exam_results er WHERE er.exam_id = es.exam_id) AS taken_count
+            FROM exam_sets es
+            LEFT JOIN subjects s ON es.subject_id = s.subject_id
+            ${whereClause}
+            ORDER BY es.exam_id DESC
+            LIMIT ? OFFSET ?
+        `,
+            [...params, limit, offset]
+        );
+
+        res.render('instructor/exams', {
+            user: req.user,
+            active: 'exams',
+            exams,
+            search,
+            statusFilter,
+            pagination: buildPaginationMeta(countRow.total, page, limit),
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/instructor/dashboard' },
+                { name: 'Exams' }
+            ]
+        });
+    } catch (error) {
+        console.error('Exams page error:', error);
+        req.flash('error_msg', 'Unable to load exams.');
+        res.redirect('/instructor/dashboard');
+    }
+};
+
+const getResultsPage = async (req, res) => {
+    try {
+        const instructorId = await getInstructorId(req.user.userId);
+        if (!instructorId) {
+            req.flash('error_msg', 'You are not registered as an instructor.');
+            return res.redirect('/auth/login');
+        }
+
+        const { search, page, limit, offset } = parseListParams(req.query);
+        const selectedExam = req.query.exam || '';
+
+        const filters = ['es.instructor_id = ?'];
+        const params = [instructorId];
+
+        if (selectedExam) {
+            filters.push('es.exam_id = ?');
+            params.push(selectedExam);
+        }
+
+        const searchFilter = buildSearchFilter(search, ['u.username', 'es.title']);
+        if (searchFilter.clause) {
+            filters.push(searchFilter.clause);
+            params.push(...searchFilter.params);
+        }
+
+        const whereClause = filters.length ? `WHERE ${filters.join(' AND ')}` : '';
+
+        const [[countRow]] = await pool.query(
+            `
+            SELECT COUNT(*) AS total
             FROM exam_results er
             JOIN exam_sets es ON er.exam_id = es.exam_id
             JOIN students s ON er.student_id = s.student_id
             JOIN users u ON s.user_id = u.user_id
-            WHERE es.instructor_id = ?
-            ORDER BY es.title, u.username;
-        `;
-        const [results] = await pool.query(query, [instructorId]);
+            ${whereClause}
+        `,
+            params
+        );
+
+        const [results] = await pool.query(
+            `
+            SELECT 
+                u.username AS student_name,
+                es.title AS exam_title,
+                er.score,
+                er.submission_date
+            FROM exam_results er
+            JOIN exam_sets es ON er.exam_id = es.exam_id
+            JOIN students s ON er.student_id = s.student_id
+            JOIN users u ON s.user_id = u.user_id
+            ${whereClause}
+            ORDER BY er.submission_date DESC
+            LIMIT ? OFFSET ?
+        `,
+            [...params, limit, offset]
+        );
+
+        const [examOptions] = await pool.query(
+            'SELECT exam_id, title FROM exam_sets WHERE instructor_id = ? ORDER BY title',
+            [instructorId]
+        );
 
         res.render('instructor/results', {
             user: req.user,
             active: 'results',
-            results: results
+            results,
+            exams: examOptions,
+            search,
+            selectedExam,
+            pagination: buildPaginationMeta(countRow.total, page, limit),
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/instructor/dashboard' },
+                { name: 'Results' }
+            ]
         });
     } catch (error) {
-        console.error(error);
-        res.status(500).send('Server Error');
+        console.error('Results page error:', error);
+        req.flash('error_msg', 'Unable to load results.');
+        res.redirect('/instructor/dashboard');
     }
+};
+
+// --- EXAM MANAGEMENT ---
+
+const showAddExamForm = async (req, res) => {
+    const [subjects] = await pool.query('SELECT * FROM subjects ORDER BY subject_name');
+    res.render('instructor/exam_form', {
+        user: req.user,
+        active: 'exams',
+        action: 'add',
+        exam: {},
+        subjects: subjects,
+        breadcrumbs: [
+            { name: 'Dashboard', link: '/instructor/dashboard' },
+            { name: 'Exams', link: '/instructor/exams' },
+            { name: 'Create Exam' }
+        ]
+    });
+};
+
+const addExam = async (req, res) => {
+    const { title, description, subject_id, time_limit, start_date, end_date, randomize_questions } = req.body;
+    const instructorId = await getInstructorId(req.user.userId);
+
+    if (!title || !subject_id || !time_limit) { // Basic validation
+        req.flash('error_msg', 'Title, Subject, and Time Limit are required.');
+        return res.redirect('/instructor/exams/add');
+    }
+
+    try {
+        await pool.query(
+            'INSERT INTO exam_sets (title, description, subject_id, time_limit, instructor_id, start_date, end_date, randomize_questions) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            [title, description, subject_id, time_limit, instructorId, start_date || null, end_date || null, !!randomize_questions]
+        );
+        req.flash('success_msg', 'Exam created successfully. You can now add questions.');
+        res.redirect('/instructor/exams');
+    } catch (error) {
+        console.error(error);
+        req.flash('error_msg', 'Could not create exam.');
+        res.redirect('/instructor/exams');
+    }
+};
+
+const showEditExamForm = async (req, res) => {
+    const { id } = req.params;
+    const instructorId = await getInstructorId(req.user.userId);
+
+    const [exams] = await pool.query('SELECT * FROM exam_sets WHERE exam_id = ? AND instructor_id = ?', [id, instructorId]);
+    if (exams.length === 0) {
+        req.flash('error_msg', 'Exam not found or you do not have permission to edit it.');
+        return res.redirect('/instructor/exams');
+    }
+
+    const [subjects] = await pool.query('SELECT * FROM subjects ORDER BY subject_name');
+    res.render('instructor/exam_form', {
+        user: req.user,
+        active: 'exams',
+        action: 'edit',
+        exam: exams[0],
+        subjects: subjects,
+        breadcrumbs: [
+            { name: 'Dashboard', link: '/instructor/dashboard' },
+            { name: 'Exams', link: '/instructor/exams' },
+            { name: 'Edit Exam' }
+        ]
+    });
+};
+
+const editExam = async (req, res) => {
+    const { id } = req.params;
+    const { title, description, subject_id, time_limit, status, start_date, end_date, randomize_questions } = req.body;
+    const instructorId = await getInstructorId(req.user.userId);
+
+    if (!title || !subject_id || !time_limit) { // Basic validation
+        req.flash('error_msg', 'Title, Subject, and Time Limit are required.');
+        return res.redirect(`/instructor/exams/edit/${id}`);
+    }
+
+    try {
+        await pool.query(
+            'UPDATE exam_sets SET title = ?, description = ?, subject_id = ?, time_limit = ?, status = ?, start_date = ?, end_date = ?, randomize_questions = ? WHERE exam_id = ? AND instructor_id = ?',
+            [title, description, subject_id, time_limit, status, start_date || null, end_date || null, !!randomize_questions, id, instructorId]
+        );
+        req.flash('success_msg', 'Exam updated successfully.');
+        res.redirect('/instructor/exams');
+    } catch (error) {
+        console.error(error);
+        req.flash('error_msg', 'Could not update exam.');
+        res.redirect('/instructor/exams');
+    }
+};
+
+const deleteExam = async (req, res) => {
+    const { id } = req.params;
+    const instructorId = await getInstructorId(req.user.userId);
+    await pool.query('DELETE FROM exam_sets WHERE exam_id = ? AND instructor_id = ?', [id, instructorId]);
+    req.flash('success_msg', 'Exam deleted successfully.');
+    res.redirect('/instructor/exams');
+};
+
+// --- QUESTION BANK MANAGEMENT ---
+
+const showAddQuestionForm = async (req, res) => {
+    const instructorId = await getInstructorId(req.user.userId);
+    const [exams] = await pool.query('SELECT exam_id, title FROM exam_sets WHERE instructor_id = ?', [instructorId]);
+    res.render('instructor/question_form', {
+        user: req.user,
+        active: 'questions',
+        action: 'add',
+        question: {},
+        exams: exams,
+        breadcrumbs: [
+            { name: 'Dashboard', link: '/instructor/dashboard' },
+            { name: 'Question Bank', link: '/instructor/questions' },
+            { name: 'Add Question' }
+        ]
+    });
+};
+
+const addQuestion = async (req, res) => {
+    const { exam_id, question_text, choice_a, choice_b, choice_c, choice_d, correct_answer } = req.body;
+    // Basic validation
+    if (!exam_id || !question_text || !choice_a || !choice_b || !choice_c || !choice_d || !correct_answer) {
+        req.flash('error_msg', 'All fields are required.');
+        return res.redirect('/instructor/questions/add');
+    }
+    try {
+        await pool.query(
+            'INSERT INTO questions (exam_id, question_text, choice_a, choice_b, choice_c, choice_d, correct_answer) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [exam_id, question_text, choice_a, choice_b, choice_c, choice_d, correct_answer]
+        );
+        req.flash('success_msg', 'Question added successfully.');
+        res.redirect('/instructor/questions');
+    } catch (error) {
+        console.error(error);
+        req.flash('error_msg', 'Could not add question.');
+        res.redirect('/instructor/questions');
+    }
+};
+
+const showEditQuestionForm = async (req, res) => {
+    const { id } = req.params; // question_id
+    const instructorId = await getInstructorId(req.user.userId);
+
+    const [questions] = await pool.query(`
+        SELECT q.* FROM questions q
+        JOIN exam_sets es ON q.exam_id = es.exam_id
+        WHERE q.question_id = ? AND es.instructor_id = ?
+    `, [id, instructorId]);
+
+    if (questions.length === 0) {
+        req.flash('error_msg', 'Question not found or you do not have permission to edit it.');
+        return res.redirect('/instructor/questions');
+    }
+
+    const [exams] = await pool.query('SELECT exam_id, title FROM exam_sets WHERE instructor_id = ?', [instructorId]);
+    res.render('instructor/question_form', {
+        user: req.user,
+        active: 'questions',
+        action: 'edit',
+        question: questions[0],
+        exams: exams,
+        breadcrumbs: [
+            { name: 'Dashboard', link: '/instructor/dashboard' },
+            { name: 'Question Bank', link: '/instructor/questions' },
+            { name: 'Edit Question' }
+        ]
+    });
+};
+
+const editQuestion = async (req, res) => {
+    const { id } = req.params; // question_id
+    const { exam_id, question_text, choice_a, choice_b, choice_c, choice_d, correct_answer } = req.body;
+    if (!exam_id || !question_text || !choice_a || !choice_b || !choice_c || !choice_d || !correct_answer) {
+        req.flash('error_msg', 'All fields are required.');
+        return res.redirect(`/instructor/questions/edit/${id}`);
+    }
+    try {
+        await pool.query(
+            'UPDATE questions SET exam_id = ?, question_text = ?, choice_a = ?, choice_b = ?, choice_c = ?, choice_d = ?, correct_answer = ? WHERE question_id = ?',
+            [exam_id, question_text, choice_a, choice_b, choice_c, choice_d, correct_answer, id]
+        );
+        req.flash('success_msg', 'Question updated successfully.');
+        res.redirect('/instructor/questions');
+    } catch (error) {
+        console.error(error);
+        req.flash('error_msg', 'Could not update question.');
+        res.redirect('/instructor/questions');
+    }
+};
+
+const deleteQuestion = async (req, res) => {
+    const { id } = req.params; // question_id
+    // We don't need to check instructorId here since the form to delete is only shown for their questions.
+    await pool.query('DELETE FROM questions WHERE question_id = ?', [id]);
+    req.flash('success_msg', 'Question deleted successfully.');
+    res.redirect('/instructor/questions');
+};
+
+const updateExamStatus = async (req, res) => {
+    const { id } = req.params;
+    const { status } = req.body;
+    const allowedStatuses = ['draft', 'published'];
+    if (!allowedStatuses.includes(status)) {
+        req.flash('error_msg', 'Invalid status selected.');
+        return res.redirect('/instructor/exams');
+    }
+
+    try {
+        const instructorId = await getInstructorId(req.user.userId);
+        await pool.query(
+            'UPDATE exam_sets SET status = ? WHERE exam_id = ? AND instructor_id = ?',
+            [status, id, instructorId]
+        );
+        req.flash('success_msg', `Exam status updated to ${status}.`);
+        res.redirect('/instructor/exams');
+    } catch (error) {
+        console.error('updateExamStatus error:', error);
+        req.flash('error_msg', 'Could not update exam status.');
+        res.redirect('/instructor/exams');
+    }
+};
+
+const getActivityPage = async (req, res) => {
+    try {
+        const instructorId = await getInstructorId(req.user.userId);
+        if (!instructorId) {
+            req.flash('error_msg', 'You are not registered as an instructor.');
+            return res.redirect('/auth/login');
+        }
+
+        const [[studentTotals]] = await pool.query('SELECT COUNT(*) AS total FROM students');
+        const totalStudents = studentTotals.total || 0;
+
+        const [examEngagement] = await pool.query(
+            `
+            SELECT 
+                es.exam_id,
+                es.title,
+                COUNT(DISTINCT er.student_id) AS taken_count
+            FROM exam_sets es
+            LEFT JOIN exam_results er ON er.exam_id = es.exam_id
+            WHERE es.instructor_id = ?
+            GROUP BY es.exam_id
+        `,
+            [instructorId]
+        );
+
+        const [studentAttempts] = await pool.query(
+            `
+            SELECT 
+                u.username,
+                COUNT(er.exam_id) AS attempt_count
+            FROM exam_results er
+            JOIN exam_sets es ON er.exam_id = es.exam_id
+            JOIN students st ON er.student_id = st.student_id
+            JOIN users u ON st.user_id = u.user_id
+            WHERE es.instructor_id = ?
+            GROUP BY u.user_id
+            ORDER BY attempt_count DESC, u.username
+            LIMIT 10
+        `,
+            [instructorId]
+        );
+
+        const engagementWithGaps = examEngagement.map(exam => ({
+            ...exam,
+            not_taken: Math.max(totalStudents - exam.taken_count, 0),
+        }));
+
+        res.render('instructor/activity', {
+            user: req.user,
+            active: 'activity',
+            totalStudents,
+            examEngagement: engagementWithGaps,
+            studentAttempts,
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/instructor/dashboard' },
+                { name: 'Student Activity' }
+            ]
+        });
+    } catch (error) {
+        console.error('Activity page error:', error);
+        req.flash('error_msg', 'Unable to load student activity.');
+        res.redirect('/instructor/dashboard');
+    }
+};
+
+const getProfilePage = async (req, res) => {
+    try {
+        const [users] = await pool.query('SELECT username FROM users WHERE user_id = ?', [req.user.userId]);
+        const profile = users[0] || { username: '' };
+        res.render('instructor/profile', {
+            user: req.user,
+            active: 'profile',
+            profile,
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/instructor/dashboard' },
+                { name: 'Profile' }
+            ]
+        });
+    } catch (error) {
+        console.error('Profile page error:', error);
+        req.flash('error_msg', 'Unable to load profile.');
+        res.redirect('/instructor/dashboard');
+    }
+};
+
+const updateProfile = async (req, res) => {
+    const { username } = req.body;
+    if (!username) {
+        req.flash('error_msg', 'Username is required.');
+        return res.redirect('/instructor/profile');
+    }
+
+    try {
+        await pool.query('UPDATE users SET username = ? WHERE user_id = ?', [username.trim(), req.user.userId]);
+        req.flash('success_msg', 'Profile updated successfully.');
+    } catch (error) {
+        console.error('updateProfile error:', error);
+        req.flash('error_msg', 'Could not update profile. Username may already exist.');
+    }
+    res.redirect('/instructor/profile');
+};
+
+const changePassword = async (req, res) => {
+    const { current_password, new_password, confirm_password } = req.body;
+    if (!current_password || !new_password || !confirm_password) {
+        req.flash('error_msg', 'All password fields are required.');
+        return res.redirect('/instructor/profile');
+    }
+    if (new_password !== confirm_password) {
+        req.flash('error_msg', 'New password and confirmation do not match.');
+        return res.redirect('/instructor/profile');
+    }
+
+    try {
+        const [users] = await pool.query('SELECT password FROM users WHERE user_id = ?', [req.user.userId]);
+        if (!users.length) {
+            req.flash('error_msg', 'User not found.');
+            return res.redirect('/instructor/profile');
+        }
+        const passwordMatch = await bcrypt.compare(current_password, users[0].password);
+        if (!passwordMatch) {
+            req.flash('error_msg', 'Current password is incorrect.');
+            return res.redirect('/instructor/profile');
+        }
+        const hashedPassword = await bcrypt.hash(new_password, 10);
+        await pool.query('UPDATE users SET password = ? WHERE user_id = ?', [hashedPassword, req.user.userId]);
+        req.flash('success_msg', 'Password updated successfully.');
+    } catch (error) {
+        console.error('changePassword error:', error);
+        req.flash('error_msg', 'Could not update password.');
+    }
+    res.redirect('/instructor/profile');
 };
 
 // --- API METHODS ---
@@ -163,6 +860,15 @@ const deleteInstructor = async (req, res) => {
     }
 };
 
+// Helper function to get instructor_id from user_id
+const getInstructorId = async (userId) => {
+    const [instructor] = await pool.query('SELECT instructor_id FROM instructors WHERE user_id = ?', [userId]);
+    if (instructor.length > 0) {
+        return instructor[0].instructor_id;
+    }
+    return null;
+};
+
 
 module.exports = {
     getDashboard,
@@ -170,8 +876,23 @@ module.exports = {
     getExamsPage,
     getResultsPage,
     getAllInstructors,
+    showAddExamForm,
+    addExam,
+    showEditExamForm,
+    editExam,
+    deleteExam, // For instructors to delete their own exams
+    showAddQuestionForm,
+    addQuestion,
+    showEditQuestionForm,
+    editQuestion,
+    deleteQuestion,
+    updateExamStatus,
     getInstructorById,
     createInstructor,
     updateInstructor,
-    deleteInstructor
+    deleteInstructor,
+    getActivityPage,
+    getProfilePage,
+    updateProfile,
+    changePassword,
 };

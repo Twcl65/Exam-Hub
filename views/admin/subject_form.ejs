@@ -1,33 +1,35 @@
-<%- include('../partials/header') %>
-<%- include('../partials/navbar', { active: 'subjects' }) %>
+<%- include('../partials/header', { pageTitle: (action === 'add' ? 'Add' : 'Edit') + ' Subject', bodyClass: 'layout-admin', active: 'subjects' }) %>
+<%- include('../partials/alerts') %>
 
-<div class="container mt-4">
-    <div class="card">
-        <div class="card-header">
-            <h2><%= action === 'edit' ? 'Edit' : 'Add' %> Subject</h2>
+<section class="page-content">
+    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
+    <div class="form-card">
+        <div class="form-header">
+            <div>
+                <p class="eyebrow">Academic Catalog</p>
+                <h1><%= action === 'add' ? 'Add Subject' : 'Update Subject' %></h1>
+            </div>
         </div>
-        <div class="card-body">
-            <form action="<%= action === 'edit' ? '/admin/subjects/edit/' + subject.subject_id : '/admin/subjects/add' %>" method="POST">
-                <div class="mb-3">
-                    <label for="subject_name" class="form-label">Subject Name</label>
-                    <input type="text" class="form-control" id="subject_name" name="subject_name" value="<%= subject.subject_name || '' %>" required>
-                </div>
-                <div class="mb-3">
-                    <label for="department_id" class="form-label">Department</label>
-                    <select class="form-select" id="department_id" name="department_id" required>
-                        <option value="">Select a Department</option>
-                        <% departments.forEach(dept => { %>
-                            <option value="<%= dept.department_id %>" <%= (subject.department_id == dept.department_id) ? 'selected' : '' %>>
-                                <%= dept.department_name %>
-                            </option>
-                        <% }); %>
-                    </select>
-                </div>
-                <button type="submit" class="btn btn-primary"><%= action === 'edit' ? 'Update' : 'Add' %> Subject</button>
-                <a href="/admin/subjects" class="btn btn-secondary">Cancel</a>
-            </form>
-        </div>
+        <form action="/admin/subjects/<%= action === 'add' ? 'add' : 'edit/' + subject.subject_id %>" method="POST" class="stacked-form">
+            <label class="form-label" for="subject_name">Subject Name</label>
+            <input type="text" id="subject_name" name="subject_name" class="input-control" value="<%= subject.subject_name || '' %>" required>
+
+            <label class="form-label" for="department_id">Department</label>
+            <select id="department_id" name="department_id" class="input-control" required>
+                <option value="">Select Department</option>
+                <% departments.forEach(dept => { %>
+                    <option value="<%= dept.department_id %>" <%= (subject.department_id === dept.department_id) ? 'selected' : '' %>>
+                        <%= dept.department_name %>
+                    </option>
+                <% }) %>
+            </select>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary"><%= action === 'add' ? 'Create Subject' : 'Save Changes' %></button>
+                <a href="/admin/subjects" class="btn btn-ghost">Cancel</a>
+            </div>
+        </form>
     </div>
-</div>
+</section>
 
 <%- include('../partials/footer') %>

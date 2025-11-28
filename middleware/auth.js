@@ -1,5 +1,4 @@
 const jwt = require('jsonwebtoken');
-require('dotenv').config();
 
 /**
  * Verifies the JWT token from either cookies or the Authorization header.
@@ -7,6 +6,10 @@ require('dotenv').config();
  * If invalid or missing, it redirects to login for web pages or sends a 401 for API requests.
  */
 const verifyToken = (req, res, next) => {
+    // Skip token verification for the password reset route
+    if (req.path === '/reset-password') {
+        return next();
+    }
     const token = req.cookies.token || req.headers['authorization']?.split(' ')[1];
 
     if (!token) {

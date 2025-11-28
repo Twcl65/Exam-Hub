@@ -1,65 +1,128 @@
-<%- include('../partials/header') %>
-<%- include('../partials/navbar', { active: 'dashboard' }) %>
+<%- include('../partials/header', { pageTitle: 'Admin Dashboard', bodyClass: 'layout-admin', active: 'dashboard' }) %>
+<%- include('../partials/alerts') %>
 
-<div class="content-container">
-    <h2>Welcome, Admin</h2>
-    <div class="stats-container">
-        <div class="stat-card">
-            <h3>Total Students</h3>
-            <p id="total-students">0</p>
-        </div>
-        <div class="stat-card">
-            <h3>Total Instructors</h3>
-            <p id="total-instructors">0</p>
-        </div>
-        <div class="stat-card">
-            <h3>Total Departments</h3>
-            <p id="total-departments">0</p>
-        </div>
-        <div class="stat-card">
-            <h3>Total Exams</h3>
-            <p id="total-exams">0</p>
+<section class="page-content">
+    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
+    <div class="page-header">
+        <div>
+            <p class="eyebrow">System Overview</p>
+            <h1>Welcome back, <%= user?.username || 'Admin' %></h1>
+            <p class="page-subtitle">Monitor institution activity, manage people, and keep exams on schedule.</p>
         </div>
     </div>
-</div>
 
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const fetchWithAuth = (url) => {
-        return fetch(url).then(res => {
-            if (!res.ok) throw new Error('Network response was not ok');
-            return res.json();
-        });
-    };
+    <div class="stats-grid">
+        <div class="stat-card navy">
+            <p>Total Students</p>
+            <h3><%= stats.totalStudents || 0 %></h3>
+        </div>
+        <div class="stat-card navy">
+            <p>Total Instructors</p>
+            <h3><%= stats.totalInstructors || 0 %></h3>
+        </div>
+        <div class="stat-card navy">
+            <p>Departments</p>
+            <h3><%= stats.totalDepartments || 0 %></h3>
+        </div>
+        <div class="stat-card accent">
+            <p>Subjects</p>
+            <h3><%= stats.totalSubjects || 0 %></h3>
+        </div>
+        <div class="stat-card accent">
+            <p>Exam Sets</p>
+            <h3><%= stats.totalExams || 0 %></h3>
+            <span class="meta">Published: <%= stats.publishedExams || 0 %></span>
+        </div>
+    </div>
 
-    // Fetch Students
-    fetchWithAuth('/api/students')
-        .then(data => {
-            document.getElementById('total-students').textContent = data.length;
-        })
-        .catch(err => console.error('Error fetching students:', err));
+    <div class="grid-two">
+        <div class="panel-card">
+            <div class="panel-header">
+                <div>
+                    <p class="eyebrow">Exam Pipeline</p>
+                    <h3>Status breakdown</h3>
+                </div>
+            </div>
+            <div class="status-pills">
+                <% if (examStatusBreakdown.length) { %>
+                    <% examStatusBreakdown.forEach(status => { %>
+                        <div class="status-pill">
+                            <span class="status-label"><%= status.status %></span>
+                            <span class="status-value"><%= status.count %></span>
+                        </div>
+                    <% }) %>
+                <% } else { %>
+                    <p class="empty-state">No exams created yet.</p>
+                <% } %>
+            </div>
+        </div>
 
-    // Fetch Instructors
-    fetchWithAuth('/api/instructors')
-        .then(data => {
-            document.getElementById('total-instructors').textContent = data.length;
-        })
-        .catch(err => console.error('Error fetching instructors:', err));
-        
-    // Fetch Departments
-    fetchWithAuth('/api/departments')
-        .then(data => {
-            document.getElementById('total-departments').textContent = data.length;
-        })
-        .catch(err => console.error('Error fetching departments:', err));
+        <div class="panel-card">
+            <div class="panel-header">
+                <div>
+                    <p class="eyebrow">Question Bank</p>
+                    <h3>Top rehearsed subjects</h3>
+                </div>
+            </div>
+            <ul class="subject-list">
+                <% if (topSubjects.length) { %>
+                    <% topSubjects.forEach(subject => { %>
+                        <li>
+                            <span><%= subject.subject_name || 'Untitled Subject' %></span>
+                            <span class="badge"><%= subject.question_count %> items</span>
+                        </li>
+                    <% }) %>
+                <% } else { %>
+                    <li class="empty-state">No subjects captured yet.</li>
+                <% } %>
+            </ul>
+        </div>
+    </div>
 
-    // Fetch Exams
-    fetchWithAuth('/api/exams')
-        .then(data => {
-            document.getElementById('total-exams').textContent = data.length;
-        })
-        .catch(err => console.error('Error fetching exams:', err));
-});
-</script>
+    <div class="panel-card">
+        <div class="panel-header">
+            <div>
+                <p class="eyebrow">Exams</p>
+                <h3>Recent activity</h3>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table modern">
+                <thead>
+                    <tr>
+                        <th>Exam Title</th>
+                        <th>Subject</th>
+                        <th>Instructor</th>
+                        <th>Status</th>
+                        <th>Window</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (recentExams.length) { %>
+                        <% recentExams.forEach(exam => { %>
+                            <tr>
+                                <td><%= exam.title %></td>
+                                <td><%= exam.subject_name || 'N/A' %></td>
+                                <td><%= exam.instructor_name || 'Unassigned' %></td>
+                                <td><span class="status-chip <%= exam.status %>"><%= exam.status %></span></td>
+                                <td>
+                                    <% if (exam.start_date) { %>
+                                        <span><%= new Date(exam.start_date).toLocaleDateString() %> - <%= exam.end_date ? new Date(exam.end_date).toLocaleDateString() : 'Open' %></span>
+                                    <% } else { %>
+                                        <span>Not scheduled</span>
+                                    <% } %>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="5" class="empty-state">No exam activity yet.</td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
 
 <%- include('../partials/footer') %>

@@ -1,0 +1,13 @@
+<% if (typeof breadcrumbs !== 'undefined' && breadcrumbs.length) { %>
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <% breadcrumbs.forEach((crumb, index) => { %>
+            <% if (index === breadcrumbs.length - 1) { %>
+                <li class="breadcrumb-item active" aria-current="page"><%= crumb.name %></li>
+            <% } else { %>
+                <li class="breadcrumb-item"><a href="<%= crumb.link %>"><%= crumb.name %></a></li>
+            <% } %>
+        <% }); %>
+    </ol>
+</nav>
+<% } %>

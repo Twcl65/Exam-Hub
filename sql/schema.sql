@@ -15,13 +15,13 @@ CREATE TABLE IF NOT EXISTS users (
 -- Table: departments
 CREATE TABLE IF NOT EXISTS departments (
     department_id INT AUTO_INCREMENT PRIMARY KEY,
-    department_name VARCHAR(255) NOT NULL
+    department_name VARCHAR(255) NOT NULL UNIQUE
 );
 
 -- Table: instructors
 CREATE TABLE IF NOT EXISTS instructors (
     instructor_id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL,
+    user_id INT NOT NULL UNIQUE,
     department_id INT,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
     FOREIGN KEY (department_id) REFERENCES departments(department_id) ON DELETE SET NULL
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS instructors (
 -- Table: subjects
 CREATE TABLE IF NOT EXISTS subjects (
     subject_id INT AUTO_INCREMENT PRIMARY KEY,
-    subject_name VARCHAR(255) NOT NULL,
+    subject_name VARCHAR(255) NOT NULL UNIQUE,
     department_id INT,
     FOREIGN KEY (department_id) REFERENCES departments(department_id) ON DELETE SET NULL
 );
@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS subjects (
 -- Table: students
 CREATE TABLE IF NOT EXISTS students (
     student_id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL,
+    user_id INT NOT NULL UNIQUE,
     course VARCHAR(255),
     year_level INT,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
@@ -48,9 +48,16 @@ CREATE TABLE IF NOT EXISTS students (
 CREATE TABLE IF NOT EXISTS exam_sets (
     exam_id INT AUTO_INCREMENT PRIMARY KEY,
     instructor_id INT NOT NULL,
+    subject_id INT,
     title VARCHAR(255) NOT NULL,
     description TEXT,
-    FOREIGN KEY (instructor_id) REFERENCES instructors(instructor_id) ON DELETE CASCADE
+    time_limit INT NOT NULL DEFAULT 60, -- Time limit in minutes
+    status ENUM('draft', 'published') NOT NULL DEFAULT 'draft',
+    start_date DATETIME,
+    end_date DATETIME,
+    randomize_questions BOOLEAN DEFAULT FALSE,
+    FOREIGN KEY (instructor_id) REFERENCES instructors(instructor_id) ON DELETE CASCADE,
+    FOREIGN KEY (subject_id) REFERENCES subjects(subject_id) ON DELETE SET NULL
 );
 
 -- Table: questions
@@ -98,13 +105,13 @@ INSERT INTO departments (department_name) VALUES
 ('College of Arts and Sciences');
 
 -- Sample Users & Roles
--- Using plain text passwords for demo purposes ONLY. Use bcrypt in production.
+-- Passwords are hashed with bcrypt. The plain text for all is 'password'.
 INSERT INTO users (username, password, role) VALUES
-('admin_head', 'admin_pass', 'head'),
-('john_doe_instructor', 'instructor_pass', 'instructor'),
-('jane_smith_student', 'student_pass', 'student'),
-('mike_davis_instructor', 'instructor_pass2', 'instructor'),
-('emily_white_student', 'student_pass2', 'student');
+('admin_head', '$2b$10$vI8aWBnW3fID.ZQ4/zo1G.q1lRps.9cGLcZEiGDMVr5yUP1KUOYTa', 'head'),
+('john_doe_instructor', '$2b$10$vI8aWBnW3fID.ZQ4/zo1G.q1lRps.9cGLcZEiGDMVr5yUP1KUOYTa', 'instructor'),
+('jane_smith_student', '$2b$10$vI8aWBnW3fID.ZQ4/zo1G.q1lRps.9cGLcZEiGDMVr5yUP1KUOYTa', 'student'),
+('mike_davis_instructor', '$2b$10$vI8aWBnW3fID.ZQ4/zo1G.q1lRps.9cGLcZEiGDMVr5yUP1KUOYTa', 'instructor'),
+('emily_white_student', '$2b$10$vI8aWBnW3fID.ZQ4/zo1G.q1lRps.9cGLcZEiGDMVr5yUP1KUOYTa', 'student');
 
 -- Sample Instructors
 -- Connects users to departments
@@ -125,9 +132,9 @@ INSERT INTO subjects (subject_name, department_id) VALUES
 ('Calculus I', 3);
 
 -- Sample Exam Sets created by instructors
-INSERT INTO exam_sets (instructor_id, title, description) VALUES
-(1, 'CITC 101: Introduction to Programming', 'A final exam covering basic programming concepts.'),
-(2, 'ENGR 205: Advanced Circuits', 'Midterm exam for advanced electrical circuits.');
+INSERT INTO exam_sets (instructor_id, subject_id, title, description, status) VALUES
+(1, 1, 'CITC 101: Introduction to Programming', 'A final exam covering basic programming concepts.', 'published'),
+(2, 3, 'ENGR 205: Advanced Circuits', 'Midterm exam for advanced electrical circuits.', 'draft');
 
 -- Sample Questions for Exam 1 (Intro to Programming)
 INSERT INTO questions (exam_id, question_text, choice_a, choice_b, choice_c, choice_d, correct_answer) VALUES

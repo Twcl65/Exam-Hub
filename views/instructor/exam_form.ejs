@@ -1,0 +1,72 @@
+<%- include('../partials/header', { pageTitle: (action === 'add' ? 'Create Exam' : 'Edit Exam'), bodyClass: 'layout-admin', active: 'exams' }) %>
+<%- include('../partials/alerts') %>
+
+<section class="page-content">
+    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
+    <div class="form-card">
+        <div class="form-header">
+            <div>
+                <p class="eyebrow">Assessments</p>
+                <h1><%= action === 'add' ? 'Create Exam' : 'Update Exam' %></h1>
+                <p class="page-subtitle">Define availability, time limit, and randomization before publishing.</p>
+            </div>
+        </div>
+        <form action="/instructor/exams/<%= action === 'add' ? 'add' : 'edit/' + exam.exam_id %>" method="POST" class="stacked-form">
+            <label class="form-label" for="title">Exam Title</label>
+            <input type="text" id="title" name="title" class="input-control" value="<%= exam.title || '' %>" required>
+
+            <label class="form-label" for="description">Description</label>
+            <textarea id="description" name="description" rows="3" class="input-control"><%= exam.description || '' %></textarea>
+
+            <div class="grid-two">
+                <div>
+                    <label class="form-label" for="subject_id">Subject</label>
+                    <select id="subject_id" name="subject_id" class="input-control" required>
+                        <option value="">Select a Subject</option>
+                        <% subjects.forEach(sub => { %>
+                            <option value="<%= sub.subject_id %>" <%= exam.subject_id === sub.subject_id ? 'selected' : '' %>>
+                                <%= sub.subject_name %>
+                            </option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="time_limit">Time Limit (minutes)</label>
+                    <input type="number" id="time_limit" name="time_limit" class="input-control" value="<%= exam.time_limit || 60 %>" required min="1">
+                </div>
+            </div>
+
+            <div class="grid-two">
+                <div>
+                    <label class="form-label" for="start_date">Availability Start</label>
+                    <input type="datetime-local" id="start_date" name="start_date" class="input-control" value="<%= exam.start_date ? new Date(exam.start_date).toISOString().slice(0, 16) : '' %>">
+                </div>
+                <div>
+                    <label class="form-label" for="end_date">Availability End</label>
+                    <input type="datetime-local" id="end_date" name="end_date" class="input-control" value="<%= exam.end_date ? new Date(exam.end_date).toISOString().slice(0, 16) : '' %>">
+                </div>
+            </div>
+
+            <label class="form-label">
+                <input type="checkbox" name="randomize_questions" value="true" <%= exam.randomize_questions ? 'checked' : '' %>>
+                Randomize question order
+            </label>
+
+            <% if (action === 'edit') { %>
+                <label class="form-label" for="status">Status</label>
+                <select id="status" name="status" class="input-control">
+                    <option value="draft" <%= exam.status === 'draft' ? 'selected' : '' %>>Draft</option>
+                    <option value="published" <%= exam.status === 'published' ? 'selected' : '' %>>Published</option>
+                </select>
+                <p class="form-hint">Set to Published to open the exam to students.</p>
+            <% } %>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary"><%= action === 'add' ? 'Save Exam' : 'Update Exam' %></button>
+                <a href="/instructor/exams" class="btn btn-ghost">Cancel</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+<%- include('../partials/footer') %>

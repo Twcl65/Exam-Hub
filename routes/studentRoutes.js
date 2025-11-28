@@ -5,15 +5,19 @@ const verifyToken = require('../middleware/auth');
 const { allowRole } = require('../middleware/roles');
 
 // --- WEB PAGE ROUTES ---
-// These are protected and require a logged-in user with the 'student' role
 router.get('/dashboard', verifyToken, allowRole('student'), studentController.getDashboard);
 router.get('/exams', verifyToken, allowRole('student'), studentController.getExamsPage);
 router.get('/scores', verifyToken, allowRole('student'), studentController.getScoresPage);
+router.get('/scores/:exam_id', verifyToken, allowRole('student'), studentController.getExamResult);
 router.get('/exams/:exam_id', verifyToken, allowRole('student'), studentController.getExamTakingPage);
+router.post('/exams/:exam_id/submit', verifyToken, allowRole('student'), studentController.submitExam);
 
+// Profile routes
+router.get('/profile', verifyToken, allowRole('student'), studentController.getProfilePage);
+router.post('/profile', verifyToken, allowRole('student'), studentController.updateProfile);
+router.post('/profile/password', verifyToken, allowRole('student'), studentController.changePassword);
 
-// --- API ROUTES ---
-// These are protected and accessible only by admins for management purposes
+// --- API ROUTES (Admin only) ---
 router.get('/', verifyToken, allowRole('head'), studentController.getAllStudents);
 router.post('/', verifyToken, allowRole('head'), studentController.createStudent);
 router.get('/:id', verifyToken, allowRole('head'), studentController.getStudentById);
