@@ -1,0 +1,82 @@
+<%- include('../partials/header') %>
+<%- include('../partials/navbar', { active: 'dashboard' }) %>
+
+<div class="content-container">
+    <h2>Welcome, Instructor</h2>
+    <div class="stats-container">
+        <div class="stat-card">
+            <h3>Assigned Subjects</h3>
+            <p id="subject-count">0</p>
+        </div>
+        <div class="stat-card">
+            <h3>Total Exams Created</h3>
+            <p id="exam-count">0</p>
+        </div>
+        <div class="stat-card">
+            <h3>Total Questions</h3>
+            <p id="question-count">0</p>
+        </div>
+    </div>
+
+    <div class="table-container">
+        <h3>Recent Exams</h3>
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Description</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="recent-exams-body">
+                <!-- Rows will be inserted here by JavaScript -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const fetchWithAuth = (url) => {
+        return fetch(url).then(res => {
+            if (!res.ok) throw new Error('Network response was not ok');
+            return res.json();
+        });
+    };
+
+    fetchWithAuth('/api/exams')
+        .then(exams => {
+            document.getElementById('exam-count').textContent = exams.length;
+            
+            const recentExamsBody = document.getElementById('recent-exams-body');
+            recentExamsBody.innerHTML = ''; // Clear existing
+            
+            // Display latest 5 exams
+            exams.slice(0, 5).forEach(exam => {
+                const row = `
+                    <tr>
+                        <td>${exam.title}</td>
+                        <td>${exam.description}</td>
+                        <td><a href="/instructor/exams/${exam.exam_id}" class="btn-view">View</a></td>
+                    </tr>
+                `;
+                recentExamsBody.innerHTML += row;
+            });
+
+            // Derive subject count from unique exam titles (simple approach)
+            const subjects = new Set(exams.map(e => e.title.split(':')[0]));
+            document.getElementById('subject-count').textContent = subjects.size;
+
+            // Fetch question count for all exams
+            const questionPromises = exams.map(exam => fetchWithAuth(`/api/questions/exam/${exam.exam_id}`));
+            return Promise.all(questionPromises);
+        })
+        .then(questionArrays => {
+            const totalQuestions = questionArrays.reduce((acc, current) => acc + current.length, 0);
+            document.getElementById('question-count').textContent = totalQuestions;
+        })
+        .catch(err => console.error('Error fetching instructor data:', err));
+});
+</script>
+
+<%- include('../partials/footer') %>

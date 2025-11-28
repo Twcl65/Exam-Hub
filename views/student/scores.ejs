@@ -1,0 +1,60 @@
+<%- include('../partials/header') %>
+<%- include('../partials/navbar', { active: 'scores' }) %>
+
+<div class="content-container">
+    <h2>My Scores</h2>
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Exam Title</th>
+                    <th>Score</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="scores-body">
+                <!-- Score rows will be loaded here -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const currentUser = <%- JSON.stringify(user) %>;
+
+    fetch(`/api/results/${currentUser.userId}`)
+        .then(res => {
+            if (!res.ok) throw new Error('Could not fetch scores');
+            return res.json();
+        })
+        .then(results => {
+            const scoresBody = document.getElementById('scores-body');
+            scoresBody.innerHTML = '';
+
+            if (results.length === 0) {
+                scoresBody.innerHTML = '<tr><td colspan="3">You have not completed any exams yet.</td></tr>';
+                return;
+            }
+
+            results.forEach(result => {
+                const status = result.score >= 50 ? '<span class="status-passed">Passed</span>' : '<span class="status-failed">Failed</span>';
+                const row = `
+                    <tr>
+                        <td>${result.title}</td>
+                        <td>${result.score.toFixed(2)}%</td>
+                        <td>${status}</td>
+                    </tr>
+                `;
+                scoresBody.innerHTML += row;
+            });
+        })
+        .catch(error => {
+            console.error('Error fetching scores:', error);
+            const scoresBody = document.getElementById('scores-body');
+            scoresBody.innerHTML = '<tr><td colspan="3">Could not load scores.</td></tr>';
+        });
+});
+</script>
+
+<%- include('../partials/footer') %>

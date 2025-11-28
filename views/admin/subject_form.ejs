@@ -1,0 +1,33 @@
+<%- include('../partials/header') %>
+<%- include('../partials/navbar', { active: 'subjects' }) %>
+
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header">
+            <h2><%= action === 'edit' ? 'Edit' : 'Add' %> Subject</h2>
+        </div>
+        <div class="card-body">
+            <form action="<%= action === 'edit' ? '/admin/subjects/edit/' + subject.subject_id : '/admin/subjects/add' %>" method="POST">
+                <div class="mb-3">
+                    <label for="subject_name" class="form-label">Subject Name</label>
+                    <input type="text" class="form-control" id="subject_name" name="subject_name" value="<%= subject.subject_name || '' %>" required>
+                </div>
+                <div class="mb-3">
+                    <label for="department_id" class="form-label">Department</label>
+                    <select class="form-select" id="department_id" name="department_id" required>
+                        <option value="">Select a Department</option>
+                        <% departments.forEach(dept => { %>
+                            <option value="<%= dept.department_id %>" <%= (subject.department_id == dept.department_id) ? 'selected' : '' %>>
+                                <%= dept.department_name %>
+                            </option>
+                        <% }); %>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary"><%= action === 'edit' ? 'Update' : 'Add' %> Subject</button>
+                <a href="/admin/subjects" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

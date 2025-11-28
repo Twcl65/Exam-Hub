@@ -1,0 +1,22 @@
+<%- include('../partials/header') %>
+<%- include('../partials/navbar', { active: 'departments' }) %>
+
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header">
+            <h2><%= action === 'edit' ? 'Edit' : 'Add' %> Department</h2>
+        </div>
+        <div class="card-body">
+            <form action="<%= action === 'edit' ? '/admin/departments/edit/' + department.department_id : '/admin/departments/add' %>" method="POST">
+                <div class="mb-3">
+                    <label for="department_name" class="form-label">Department Name</label>
+                    <input type="text" class="form-control" id="department_name" name="department_name" value="<%= department.department_name || '' %>" required>
+                </div>
+                <button type="submit" class="btn btn-primary"><%= action === 'edit' ? 'Update' : 'Add' %> Department</button>
+                <a href="/admin/departments" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

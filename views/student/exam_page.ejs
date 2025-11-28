@@ -1,0 +1,95 @@
+<%- include('../partials/header') %>
+<%- include('../partials/navbar', { active: 'exams' }) %>
+
+<div class="content-container">
+    <div class="exam-header">
+        <h1><%= exam.title %></h1>
+        <p><%= exam.description %></p>
+        <div class="exam-meta">
+            <div class="timer-container">
+                Time Remaining: <span id="timer">10:00</span>
+            </div>
+            <div class="autosave-status" id="autosave-status"></div>
+        </div>
+    </div>
+
+    <form id="exam-form">
+        <div id="questions-container">
+            <p>Loading questions...</p>
+        </div>
+        <button type="submit" class="btn-submit-exam">Submit Exam</button>
+    </form>
+</div>
+
+<script src="/js/main.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const exam = <%- JSON.stringify(exam) %>;
+    const currentUser = <%- JSON.stringify(user) %>;
+    const questionsContainer = document.getElementById('questions-container');
+    const examForm = document.getElementById('exam-form');
+    const timerDisplay = document.getElementById('timer');
+    const autoSaveStatus = document.getElementById('autosave-status');
+    
+    const EXAM_DURATION_MINUTES = 10; 
+
+    // --- Initial Setup ---
+    const initializeExam = () => {
+        // 1. Fetch questions and render them
+        fetch(`/api/questions/exam/${exam.exam_id}`)
+            .then(res => res.json())
+            .then(questions => {
+                const savedAnswers = getSavedAnswers(exam.exam_id);
+                questionsContainer.innerHTML = '';
+                questions.forEach((q, index) => {
+                    const questionHTML = `
+                        <div class="question-card" id="question-${q.question_id}">
+                            <h4>Question ${index + 1}</h4>
+                            <p>${q.question_text}</p>
+                            <div class="choices">
+                                <label><input type="radio" name="q_${q.question_id}" value="A" ${savedAnswers[q.question_id] === 'A' ? 'checked' : ''}> A) ${q.choice_a}</label>
+                                <label><input type="radio" name="q_${q.question_id}" value="B" ${savedAnswers[q.question_id] === 'B' ? 'checked' : ''}> B) ${q.choice_b}</label>
+                                <label><input type="radio" name="q_${q.question_id}" value="C" ${savedAnswers[q.question_id] === 'C' ? 'checked' : ''}> C) ${q.choice_c}</label>
+                                <label><input type="radio" name="q_${q.question_id}" value="D" ${savedAnswers[q.question_id] === 'D' ? 'checked' : ''}> D) ${q.choice_d}</label>
+                            </div>
+                        </div>
+                    `;
+                    questionsContainer.innerHTML += questionHTML;
+                });
+
+                // Add event listeners for saving answers to localStorage on change
+                questionsContainer.querySelectorAll('input[type="radio"]').forEach(input => {
+                    input.addEventListener('change', (e) => {
+                        const questionId = e.target.name.split('_')[1];
+                        saveAnswer(exam.exam_id, questionId, e.target.value);
+                    });
+                });
+            })
+            .catch(err => {
+                questionsContainer.innerHTML = '<p>Error loading questions. Please try again later.</p>';
+                console.error(err);
+            });
+
+        // 2. Start the timer
+        startExamTimer(EXAM_DURATION_MINUTES, timerDisplay, () => {
+            alert('Time is up! Submitting your exam.');
+            submitExam(exam.exam_id, currentUser.userId);
+        });
+
+        // 3. Start the auto-saver
+        autoSaveAnswers(exam.exam_id, autoSaveStatus);
+
+        // 4. Set up the final submission form
+        examForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if(confirm('Are you sure you want to submit your exam?')) {
+                submitExam(exam.exam_id, currentUser.userId);
+            }
+        });
+    };
+
+    initializeExam();
+});
+</script>
+
+<%- include('../partials/footer') %>

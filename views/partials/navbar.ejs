@@ -1,0 +1,44 @@
+<nav class="navbar">
+    <ul>
+        <% if (user?.role === 'head') { %>
+            <li class="<%= active === 'dashboard' ? 'active' : '' %>">
+                <a href="/admin/dashboard">Dashboard</a>
+            </li>
+            <li class="<%= active === 'departments' ? 'active' : '' %>">
+                <a href="/admin/departments">Departments</a>
+            </li>
+            <li class="<%= active === 'subjects' ? 'active' : '' %>">
+                <a href="/admin/subjects">Subjects</a>
+            </li>
+            <li class="<%= active === 'instructors' ? 'active' : '' %>">
+                <a href="/admin/instructors">Instructors</a>
+            </li>
+            <li class="<%= active === 'students' ? 'active' : '' %>">
+                <a href="/admin/students">Students</a>
+            </li>
+        <% } else if (user?.role === 'instructor') { %>
+            <li class="<%= active === 'dashboard' ? 'active' : '' %>">
+                <a href="/instructor/dashboard">Dashboard</a>
+            </li>
+            <li class="<%= active === 'questions' ? 'active' : '' %>">
+                <a href="/instructor/questions">Question Bank</a>
+            </li>
+            <li class="<%= active === 'exams' ? 'active' : '' %>">
+                <a href="/instructor/exams">Exams</a>
+            </li>
+            <li class="<%= active === 'results' ? 'active' : '' %>">
+                <a href="/instructor/results">Results</a>
+            </li>
+        <% } else if (user?.role === 'student') { %>
+            <li class="<%= active === 'dashboard' ? 'active' : '' %>">
+                <a href="/student/dashboard">Dashboard</a>
+            </li>
+            <li class="<%= active === 'exams' ? 'active' : '' %>">
+                <a href="/student/exams">My Exams</a>
+            </li>
+            <li class="<%= active === 'scores' ? 'active' : '' %>">
+                <a href="/student/scores">My Scores</a>
+            </li>
+        <% } %>
+    </ul>
+</nav>

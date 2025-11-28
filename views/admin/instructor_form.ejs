@@ -1,0 +1,48 @@
+<%- include('../partials/header') %>
+<%- include('../partials/navbar', { active: 'instructors' }) %>
+
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header">
+            <h2><%= action === 'edit' ? 'Edit' : 'Add' %> Instructor</h2>
+        </div>
+        <div class="card-body">
+            <form action="<%= action === 'edit' ? '/admin/instructors/edit/' + instructor.instructor_id : '/admin/instructors/add' %>" method="POST">
+                
+                <% if (action === 'edit') { %>
+                    <input type="hidden" name="user_id" value="<%= instructor.user_id %>">
+                <% } %>
+
+                <div class="mb-3">
+                    <label for="username" class="form-label">Username</label>
+                    <input type="text" class="form-control" id="username" name="username" value="<%= instructor.username || '' %>" required>
+                </div>
+
+                <% if (action === 'add') { %>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                        <div class="form-text">A temporary password for the new instructor.</div>
+                    </div>
+                <% } %>
+                
+                <div class="mb-3">
+                    <label for="department_id" class="form-label">Department</label>
+                    <select class="form-select" id="department_id" name="department_id" required>
+                        <option value="">Select a Department</option>
+                        <% departments.forEach(dept => { %>
+                            <option value="<%= dept.department_id %>" <%= (instructor.department_id == dept.department_id) ? 'selected' : '' %>>
+                                <%= dept.department_name %>
+                            </option>
+                        <% }); %>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary"><%= action === 'edit' ? 'Update' : 'Add' %> Instructor</button>
+                <a href="/admin/instructors" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

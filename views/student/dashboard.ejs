@@ -1,0 +1,76 @@
+<%- include('../partials/header') %>
+<%- include('../partials/navbar', { active: 'dashboard' }) %>
+
+<div class="content-container">
+    <h2>Welcome, Student</h2>
+    <h3>Available Exams</h3>
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Exam Title</th>
+                    <th>Instructor</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="available-exams-body">
+                <!-- Exam rows will be loaded here -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // The user object is passed from the EJS render context
+    const currentUser = <%- JSON.stringify(user) %>;
+
+    const fetchWithAuth = (url) => {
+        return fetch(url).then(res => {
+            if (!res.ok) throw new Error('Network response was not ok');
+            return res.json();
+        });
+    };
+
+    Promise.all([
+        fetchWithAuth('/api/exams'),
+        fetchWithAuth(`/api/results/${currentUser.userId}`) // Assumes student_id is the same as user_id
+    ])
+    .then(([exams, results]) => {
+        const completedExamIds = new Set(results.map(result => result.exam_id));
+        const availableExamsBody = document.getElementById('available-exams-body');
+        availableExamsBody.innerHTML = '';
+
+        if (exams.length === 0) {
+            availableExamsBody.innerHTML = '<tr><td colspan="4">No exams available at the moment.</td></tr>';
+            return;
+        }
+
+        exams.forEach(exam => {
+            const isCompleted = completedExamIds.has(exam.exam_id);
+            const status = isCompleted ? '<span class="status-completed">Completed</span>' : '<span class="status-not-taken">Not Taken</span>';
+            const actionButton = isCompleted 
+                ? `<a href="/student/results/${exam.exam_id}" class="btn-view">View Score</a>`
+                : `<a href="/student/exams/${exam.exam_id}" class="btn-take-exam">Take Exam</a>`;
+
+            const row = `
+                <tr>
+                    <td>${exam.title}</td>
+                    <td>${exam.instructor_name}</td>
+                    <td>${status}</td>
+                    <td>${actionButton}</td>
+                </tr>
+            `;
+            availableExamsBody.innerHTML += row;
+        });
+    })
+    .catch(error => {
+        console.error('Error fetching student dashboard data:', error);
+        const availableExamsBody = document.getElementById('available-exams-body');
+        availableExamsBody.innerHTML = '<tr><td colspan="4">Could not load exams.</td></tr>';
+    });
+});
+</script>
+
+<%- include('../partials/footer') %>

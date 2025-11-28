@@ -1,0 +1,37 @@
+<%- include('../partials/header') %>
+<%- include('../partials/navbar', { active: 'results' }) %>
+
+<div class="content-container">
+    <h2>Student Results for Your Exams</h2>
+
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Student Name</th>
+                    <th>Exam Title</th>
+                    <th>Score</th>
+                    <th>Submission Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (results.length > 0) { %>
+                    <% results.forEach(result => { %>
+                        <tr>
+                            <td><%= result.student_name %></td>
+                            <td><%= result.exam_title %></td>
+                            <td><%= result.score.toFixed(2) %>%</td>
+                            <td><%= new Date(result.submission_date).toLocaleString() %></td>
+                        </tr>
+                    <% }); %>
+                <% } else { %>
+                    <tr>
+                        <td colspan="4">No results found for your exams yet.</td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

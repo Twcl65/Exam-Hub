@@ -1,0 +1,81 @@
+<%- include('../partials/header') %>
+<%- include('../partials/navbar', { active: 'results' }) %>
+
+<div class="content-container">
+    <h2>All Student Results</h2>
+
+    <div class="filter-container">
+        <input type="text" id="filter-name" placeholder="Filter by student name...">
+        <input type="text" id="filter-exam" placeholder="Filter by exam title...">
+        <button id="export-csv" class="btn-export">Export to CSV</button>
+    </div>
+
+    <div class="table-container">
+        <table class="data-table" id="results-table">
+            <thead>
+                <tr>
+                    <th>Student Name</th>
+                    <th>Exam Title</th>
+                    <th>Score</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="results-body">
+                <% results.forEach(result => { %>
+                    <tr>
+                        <td><%= result.student_name %></td>
+                        <td><%= result.exam_title %></td>
+                        <td><%= result.score.toFixed(2) %>%</td>
+                        <td>
+                            <% if (result.score >= 50) { %>
+                                <span class="status-passed">Passed</span>
+                            <% } else { %>
+                                <span class="status-failed">Failed</span>
+                            <% } %>
+                        </td>
+                    </tr>
+                <% }); %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const nameFilter = document.getElementById('filter-name');
+    const examFilter = document.getElementById('filter-exam');
+    const resultsBody = document.getElementById('results-body');
+    const tableRows = resultsBody.getElementsByTagName('tr');
+
+    const applyFilters = () => {
+        const nameQuery = nameFilter.value.toLowerCase();
+        const examQuery = examFilter.value.toLowerCase();
+
+        for (const row of tableRows) {
+            const nameCell = row.cells[0];
+            const examCell = row.cells[1];
+            const nameMatch = nameCell.textContent.toLowerCase().includes(nameQuery);
+            const examMatch = examCell.textContent.toLowerCase().includes(examQuery);
+
+            if (nameMatch && examMatch) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        }
+    };
+
+    nameFilter.addEventListener('keyup', applyFilters);
+    examFilter.addEventListener('keyup', applyFilters);
+
+    // Export functionality
+    document.getElementById('export-csv').addEventListener('click', () => {
+        const nameQuery = nameFilter.value;
+        const examQuery = examFilter.value;
+        // Redirect to the export route with filters as query params
+        window.location.href = `/api/results/export?student_name=${encodeURIComponent(nameQuery)}&exam_title=${encodeURIComponent(examQuery)}`;
+    });
+});
+</script>
+
+<%- include('../partials/footer') %>
