@@ -19,7 +19,40 @@ const getDashboard = async (req, res) => {
             return res.redirect('/auth/login');
         }
 
-        // Get all published exams with subject info
+        // Get student's department, year_level and section
+        const [studentRows] = await pool.query('SELECT department_id, year_level, section FROM students WHERE student_id = ?', [studentId]);
+        const student = studentRows.length ? studentRows[0] : {};
+        const departmentId = student.department_id;
+        const yearLevel = student.year_level;
+        const section = student.section;
+
+        const examFilters = ["es.status = 'published'"];
+        const examParams = [studentId];
+
+        if (departmentId) {
+            examFilters.push('es.department_id = ?');
+            examParams.push(departmentId);
+        } else {
+            examFilters.push('1=0'); // No department, no exams
+        }
+
+        if (yearLevel) {
+            examFilters.push('es.year_level = ?');
+            examParams.push(yearLevel);
+        } else {
+            // If student has no year_level, they can't see any exams.
+            examFilters.push('1=0');
+        }
+
+        if (section) {
+            examFilters.push('es.section = ?');
+            examParams.push(section);
+        } else {
+            // If student has no section, they can't see any exams.
+            examFilters.push('1=0');
+        }
+
+        // Get all published exams with subject info, filtered by department
         const [availableExams] = await pool.query(`
             SELECT 
                 es.exam_id,
@@ -29,6 +62,7 @@ const getDashboard = async (req, res) => {
                 es.start_date,
                 es.end_date,
                 es.time_limit,
+                es.total_questions,
                 s.subject_name,
                 u.username AS instructor_name,
                 er.score,
@@ -45,9 +79,9 @@ const getDashboard = async (req, res) => {
             LEFT JOIN instructors i ON es.instructor_id = i.instructor_id
             LEFT JOIN users u ON i.user_id = u.user_id
             LEFT JOIN exam_results er ON er.exam_id = es.exam_id AND er.student_id = ?
-            WHERE es.status = 'published'
+            WHERE ${examFilters.join(' AND ')}
             ORDER BY es.exam_id DESC
-        `, [studentId]);
+        `, examParams);
 
         // Get unique subjects from available exams
         const subjectsMap = new Map();
@@ -72,9 +106,9 @@ const getDashboard = async (req, res) => {
         const [statsRows] = await pool.query(`
             SELECT 
                 (SELECT COUNT(*) FROM exam_results WHERE student_id = ?) AS completedExams,
-                (SELECT COUNT(*) FROM exam_sets WHERE status = 'published') AS totalAvailable,
+                (SELECT COUNT(*) FROM exam_sets es LEFT JOIN subjects s ON es.subject_id = s.subject_id WHERE es.status = 'published' AND s.department_id = ?) AS totalAvailable,
                 (SELECT AVG(score) FROM exam_results WHERE student_id = ?) AS averageScore
-        `, [studentId, studentId]);
+        `, [studentId, departmentId, studentId]);
 
         const stats = statsRows[0] || {};
         
@@ -122,9 +156,42 @@ const getExamsPage = async (req, res) => {
             return res.redirect('/auth/login');
         }
 
+        // Get student's department, year_level and section
+        const [studentRows] = await pool.query('SELECT department_id, year_level, section FROM students WHERE student_id = ?', [studentId]);
+        const student = studentRows.length ? studentRows[0] : {};
+        const departmentId = student.department_id;
+        const yearLevel = student.year_level;
+        const section = student.section;
+
         const { status } = req.query;
         const filters = ['es.status = ?'];
         const params = ['published'];
+
+        // Add department filter if the student has a department
+        if (departmentId) {
+            filters.push('es.department_id = ?');
+            params.push(departmentId);
+        } else {
+            // If student has no department, they can't see any exams.
+            // This condition will always be false.
+            filters.push('1=0'); 
+        }
+
+        // Add year_level filter
+        if (yearLevel) {
+            filters.push('es.year_level = ?');
+            params.push(yearLevel);
+        } else {
+            filters.push('1=0');
+        }
+
+        // Add section filter
+        if (section) {
+            filters.push('es.section = ?');
+            params.push(section);
+        } else {
+            filters.push('1=0');
+        }
 
         if (status && status !== 'all') {
             if (status === 'completed') {
@@ -148,6 +215,7 @@ const getExamsPage = async (req, res) => {
                 es.start_date,
                 es.end_date,
                 es.time_limit,
+                es.total_questions,
                 s.subject_name,
                 u.username AS instructor_name,
                 er.score,
@@ -233,15 +301,22 @@ const getExamTakingPage = async (req, res) => {
             return res.redirect('/student/exams');
         }
 
-        // Get questions (randomize if needed)
+        // Get questions (randomize if needed and apply limit)
         let questionsQuery = 'SELECT * FROM questions WHERE exam_id = ?';
+        const queryParams = [exam_id];
+
         if (exam.randomize_questions) {
             questionsQuery += ' ORDER BY RAND()';
         } else {
             questionsQuery += ' ORDER BY question_id';
         }
 
-        const [questions] = await pool.query(questionsQuery, [exam_id]);
+        if (exam.total_questions > 0) {
+            questionsQuery += ' LIMIT ?';
+            queryParams.push(exam.total_questions);
+        }
+
+        const [questions] = await pool.query(questionsQuery, queryParams);
 
         // Get saved answers if any
         const [savedAnswers] = await pool.query(
@@ -348,6 +423,7 @@ const getScoresPage = async (req, res) => {
                 er.submission_date,
                 es.title AS exam_title,
                 es.description,
+                es.total_questions,
                 s.subject_name,
                 u.username AS instructor_name
             FROM exam_results er
@@ -403,6 +479,7 @@ const getExamResult = async (req, res) => {
                 er.*,
                 es.title,
                 es.description,
+                es.total_questions,
                 s.subject_name
             FROM exam_results er
             JOIN exam_sets es ON er.exam_id = es.exam_id
@@ -456,9 +533,10 @@ const getProfilePage = async (req, res) => {
         }
 
         const [students] = await pool.query(`
-            SELECT s.*, u.username
+            SELECT s.*, u.username, d.department_name, s.student_id_number, s.year_level, s.section
             FROM students s
             JOIN users u ON s.user_id = u.user_id
+            LEFT JOIN departments d ON s.department_id = d.department_id
             WHERE s.student_id = ?
         `, [studentId]);
 
@@ -486,25 +564,21 @@ const getProfilePage = async (req, res) => {
 const updateProfile = async (req, res) => {
     try {
         const studentId = await getStudentId(req.user.userId);
-        const { username, course, year_level } = req.body;
+        const { department_id, year_level } = req.body; // Removed username
 
-        if (!username) {
-            req.flash('error_msg', 'Username is required.');
-            return res.redirect('/student/profile');
-        }
+        // Removed username validation as students can't change it.
 
         const connection = await pool.getConnection();
         try {
             await connection.beginTransaction();
 
-            // Update username
-            await connection.query('UPDATE users SET username = ? WHERE user_id = ?', [username, req.user.userId]);
+            // Removed username update logic.
 
             // Update student info
-            if (course || year_level) {
+            if (department_id || year_level) {
                 await connection.query(
-                    'UPDATE students SET course = ?, year_level = ? WHERE student_id = ?',
-                    [course || null, year_level || null, studentId]
+                    'UPDATE students SET department_id = ?, year_level = ? WHERE student_id = ?',
+                    [department_id || null, year_level || null, studentId]
                 );
             }
 
@@ -514,7 +588,7 @@ const updateProfile = async (req, res) => {
         } catch (error) {
             await connection.rollback();
             console.error(error);
-            req.flash('error_msg', 'Could not update profile. Username may already be in use.');
+            req.flash('error_msg', 'Could not update profile. Student ID or Department/Year Level may have issues.'); // Adjusted error message
             res.redirect('/student/profile');
         } finally {
             connection.release();
@@ -572,9 +646,10 @@ const changePassword = async (req, res) => {
 const getAllStudents = async (req, res) => {
     try {
         const [rows] = await pool.query(
-            `SELECT s.student_id, u.username, s.course, s.year_level 
+            `SELECT s.student_id, u.username, s.department_id, d.department_name, s.year_level 
              FROM students s 
-             JOIN users u ON s.user_id = u.user_id`
+             JOIN users u ON s.user_id = u.user_id
+             LEFT JOIN departments d ON s.department_id = d.department_id`
         );
         res.json(rows);
     } catch (error) {
@@ -587,9 +662,10 @@ const getStudentById = async (req, res) => {
     const { id } = req.params;
     try {
         const [rows] = await pool.query(
-            `SELECT s.student_id, u.username, s.course, s.year_level 
+            `SELECT s.student_id, u.username, s.department_id, d.department_name, s.year_level 
              FROM students s 
              JOIN users u ON s.user_id = u.user_id 
+             LEFT JOIN departments d ON s.department_id = d.department_id
              WHERE s.student_id = ?`,
             [id]
         );
@@ -604,7 +680,7 @@ const getStudentById = async (req, res) => {
 };
 
 const createStudent = async (req, res) => {
-    const { user_id, course, year_level } = req.body;
+    const { user_id, department_id, year_level } = req.body;
     if (!user_id) {
         return res.status(400).json({ message: 'user_id is required' });
     }
@@ -620,8 +696,8 @@ const createStudent = async (req, res) => {
         }
 
         const [result] = await connection.query(
-            'INSERT INTO students (user_id, course, year_level) VALUES (?, ?, ?)',
-            [user_id, course, year_level]
+            'INSERT INTO students (user_id, department_id, year_level) VALUES (?, ?, ?)',
+            [user_id, department_id, year_level]
         );
         
         await connection.commit();
@@ -635,22 +711,21 @@ const createStudent = async (req, res) => {
         }
         res.status(500).json({ message: 'Server error' });
     } finally {
-        connection.release();
-    }
+            connection.release();
+        }
 };
-
 const updateStudent = async (req, res) => {
     const { id } = req.params;
-    const { course, year_level } = req.body;
+    const { department_id, year_level } = req.body;
 
-    if (!course && !year_level) {
+    if (!department_id && !year_level) {
         return res.status(400).json({ message: 'No fields to update provided' });
     }
 
     try {
         const [result] = await pool.query(
-            'UPDATE students SET course = ?, year_level = ? WHERE student_id = ?',
-            [course, year_level, id]
+            'UPDATE students SET department_id = ?, year_level = ? WHERE student_id = ?',
+            [department_id, year_level, id]
         );
 
         if (result.affectedRows === 0) {

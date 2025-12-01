@@ -3,6 +3,11 @@ const router = express.Router();
 const instructorController = require('../controllers/instructorController');
 const verifyToken = require('../middleware/auth');
 const { allowRole } = require('../middleware/roles');
+const multer = require('multer');
+
+// Configure multer for file uploads
+const storage = multer.memoryStorage();
+const upload = multer({ storage: storage });
 
 // --- WEB PAGE ROUTES ---
 router.get('/dashboard', verifyToken, allowRole('instructor'), instructorController.getDashboard);
@@ -18,6 +23,8 @@ router.post('/exams/:id/status', verifyToken, allowRole('instructor'), instructo
 
 router.get('/questions/add', verifyToken, allowRole('instructor'), instructorController.showAddQuestionForm);
 router.post('/questions/add', verifyToken, allowRole('instructor'), instructorController.addQuestion);
+router.get('/questions/import', verifyToken, allowRole('instructor'), instructorController.showImportForm);
+router.post('/questions/import', verifyToken, allowRole('instructor'), upload.single('questions_file'), instructorController.importQuestions);
 router.get('/questions/edit/:id', verifyToken, allowRole('instructor'), instructorController.showEditQuestionForm);
 router.post('/questions/edit/:id', verifyToken, allowRole('instructor'), instructorController.editQuestion);
 router.post('/questions/delete/:id', verifyToken, allowRole('instructor'), instructorController.deleteQuestion);

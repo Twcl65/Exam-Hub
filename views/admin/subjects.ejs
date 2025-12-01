@@ -1,60 +1,62 @@
 <%- include('../partials/header', { pageTitle: 'Subjects · Admin', bodyClass: 'layout-admin', active: 'subjects' }) %>
 <%- include('../partials/alerts') %>
 
-<section class="page-content">
-    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
-    <div class="page-header">
-        <div>
-            <p class="eyebrow">Academic Catalog</p>
-            <h1>Subjects</h1>
-            <p class="page-subtitle">Subjects inherit their department color coding for easier grouping.</p>
+<div class="app-main">
+    <section class="page-content">
+        
+        <div class="page-header">
+            <div>
+                <p class="eyebrow">Academic Catalog</p>
+                <h1>Subjects</h1>
+                <p class="page-subtitle">Subjects inherit their department color coding for easier grouping.</p>
+            </div>
+            <a href="/admin/subjects/add" class="btn btn-accent">Add Subject</a>
         </div>
-        <a href="/admin/subjects/add" class="btn btn-accent">Add Subject</a>
-    </div>
 
-    <form method="GET" class="table-toolbar">
-        <input type="text" name="q" placeholder="Search subject or department" value="<%= search || '' %>" class="table-search" />
-        <select name="limit" class="table-filter">
-            <option value="10" <%= (pagination && pagination.limit === 10) ? 'selected' : '' %>>10 rows</option>
-            <option value="20" <%= (pagination && pagination.limit === 20) ? 'selected' : '' %>>20 rows</option>
-            <option value="50" <%= (pagination && pagination.limit === 50) ? 'selected' : '' %>>50 rows</option>
-        </select>
-        <button type="submit" class="btn btn-primary">Apply</button>
-    </form>
+        <form method="GET" class="table-toolbar">
+            <input type="text" name="q" placeholder="Search subject or department" value="<%= search || '' %>" class="table-search" />
+            <select name="limit" class="table-filter">
+                <option value="10" <%= (pagination && pagination.limit === 10) ? 'selected' : '' %>>10 rows</option>
+                <option value="20" <%= (pagination && pagination.limit === 20) ? 'selected' : '' %>>20 rows</option>
+                <option value="50" <%= (pagination && pagination.limit === 50) ? 'selected' : '' %>>50 rows</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Apply</button>
+        </form>
 
-    <div class="table-card">
-        <table class="data-table modern">
-            <thead>
-                <tr>
-                    <th>Subject Name</th>
-                    <th>Department</th>
-                    <th class="text-end">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                <% if (subjects.length) { %>
-                    <% subjects.forEach(subject => { %>
-                        <tr>
-                            <td><%= subject.subject_name %></td>
-                            <td><%= subject.department_name || 'N/A' %></td>
-                            <td class="text-end">
-                                <a href="/admin/subjects/edit/<%= subject.subject_id %>" class="btn btn-ghost">Edit</a>
-                                <form action="/admin/subjects/delete/<%= subject.subject_id %>" method="POST" class="inline-form" onsubmit="return confirm('Delete this subject?');">
-                                    <button type="submit" class="btn btn-danger">Delete</button>
-                                </form>
-                            </td>
-                        </tr>
-                    <% }) %>
-                <% } else { %>
+        <div class="table-card">
+            <table class="data-table modern">
+                <thead>
                     <tr>
-                        <td colspan="3" class="empty-state">No subjects found.</td>
+                        <th>Subject Name</th>
+                        <th>Department</th>
+                        <th class="text-end">Actions</th>
                     </tr>
-                <% } %>
-            </tbody>
-        </table>
-    </div>
+                </thead>
+                <tbody>
+                    <% if (subjects.length) { %>
+                        <% subjects.forEach(subject => { %>
+                            <tr>
+                                <td><%= subject.subject_name %></td>
+                                <td><%= subject.department_name || 'N/A' %></td>
+                                <td class="text-end">
+                                    <a href="/admin/subjects/edit/<%= subject.subject_id %>" class="btn btn-ghost">Edit</a>
+                                    <form action="/admin/subjects/delete/<%= subject.subject_id %>" method="POST" class="inline-form" onsubmit="return confirm('Delete this subject?');">
+                                        <button type="submit" class="btn btn-danger">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="3" class="empty-state">No subjects found.</td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
 
-    <%- include('../partials/pagination', { pagination, search }) %>
-</section>
+        <%- include('../partials/pagination', { pagination, search }) %>
+    </section>
+</div>
 
 <%- include('../partials/footer') %>

@@ -1,128 +1,130 @@
 <%- include('../partials/header', { pageTitle: 'Admin Dashboard', bodyClass: 'layout-admin', active: 'dashboard' }) %>
 <%- include('../partials/alerts') %>
 
-<section class="page-content">
-    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
-    <div class="page-header">
-        <div>
-            <p class="eyebrow">System Overview</p>
-            <h1>Welcome back, <%= user?.username || 'Admin' %></h1>
-            <p class="page-subtitle">Monitor institution activity, manage people, and keep exams on schedule.</p>
-        </div>
-    </div>
-
-    <div class="stats-grid">
-        <div class="stat-card navy">
-            <p>Total Students</p>
-            <h3><%= stats.totalStudents || 0 %></h3>
-        </div>
-        <div class="stat-card navy">
-            <p>Total Instructors</p>
-            <h3><%= stats.totalInstructors || 0 %></h3>
-        </div>
-        <div class="stat-card navy">
-            <p>Departments</p>
-            <h3><%= stats.totalDepartments || 0 %></h3>
-        </div>
-        <div class="stat-card accent">
-            <p>Subjects</p>
-            <h3><%= stats.totalSubjects || 0 %></h3>
-        </div>
-        <div class="stat-card accent">
-            <p>Exam Sets</p>
-            <h3><%= stats.totalExams || 0 %></h3>
-            <span class="meta">Published: <%= stats.publishedExams || 0 %></span>
-        </div>
-    </div>
-
-    <div class="grid-two">
-        <div class="panel-card">
-            <div class="panel-header">
-                <div>
-                    <p class="eyebrow">Exam Pipeline</p>
-                    <h3>Status breakdown</h3>
-                </div>
-            </div>
-            <div class="status-pills">
-                <% if (examStatusBreakdown.length) { %>
-                    <% examStatusBreakdown.forEach(status => { %>
-                        <div class="status-pill">
-                            <span class="status-label"><%= status.status %></span>
-                            <span class="status-value"><%= status.count %></span>
-                        </div>
-                    <% }) %>
-                <% } else { %>
-                    <p class="empty-state">No exams created yet.</p>
-                <% } %>
-            </div>
-        </div>
-
-        <div class="panel-card">
-            <div class="panel-header">
-                <div>
-                    <p class="eyebrow">Question Bank</p>
-                    <h3>Top rehearsed subjects</h3>
-                </div>
-            </div>
-            <ul class="subject-list">
-                <% if (topSubjects.length) { %>
-                    <% topSubjects.forEach(subject => { %>
-                        <li>
-                            <span><%= subject.subject_name || 'Untitled Subject' %></span>
-                            <span class="badge"><%= subject.question_count %> items</span>
-                        </li>
-                    <% }) %>
-                <% } else { %>
-                    <li class="empty-state">No subjects captured yet.</li>
-                <% } %>
-            </ul>
-        </div>
-    </div>
-
-    <div class="panel-card">
-        <div class="panel-header">
+<div class="app-main">
+    <section class="page-content">
+        
+        <div class="page-header">
             <div>
-                <p class="eyebrow">Exams</p>
-                <h3>Recent activity</h3>
+                <p class="eyebrow">System Overview</p>
+                <h1>Welcome back, <%= user?.username || 'Admin' %></h1>
+                <p class="page-subtitle">Monitor institution activity, manage people, and keep exams on schedule.</p>
             </div>
         </div>
-        <div class="table-responsive">
-            <table class="data-table modern">
-                <thead>
-                    <tr>
-                        <th>Exam Title</th>
-                        <th>Subject</th>
-                        <th>Instructor</th>
-                        <th>Status</th>
-                        <th>Window</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <% if (recentExams.length) { %>
-                        <% recentExams.forEach(exam => { %>
-                            <tr>
-                                <td><%= exam.title %></td>
-                                <td><%= exam.subject_name || 'N/A' %></td>
-                                <td><%= exam.instructor_name || 'Unassigned' %></td>
-                                <td><span class="status-chip <%= exam.status %>"><%= exam.status %></span></td>
-                                <td>
-                                    <% if (exam.start_date) { %>
-                                        <span><%= new Date(exam.start_date).toLocaleDateString() %> - <%= exam.end_date ? new Date(exam.end_date).toLocaleDateString() : 'Open' %></span>
-                                    <% } else { %>
-                                        <span>Not scheduled</span>
-                                    <% } %>
-                                </td>
-                            </tr>
+
+        <div class="stats-grid">
+            <div class="stat-card navy">
+                <p>Total Students</p>
+                <h3><%= stats.totalStudents || 0 %></h3>
+            </div>
+            <div class="stat-card navy">
+                <p>Total Instructors</p>
+                <h3><%= stats.totalInstructors || 0 %></h3>
+            </div>
+            <div class="stat-card navy">
+                <p>Departments</p>
+                <h3><%= stats.totalDepartments || 0 %></h3>
+            </div>
+            <div class="stat-card accent">
+                <p>Subjects</p>
+                <h3><%= stats.totalSubjects || 0 %></h3>
+            </div>
+            <div class="stat-card accent">
+                <p>Exam Sets</p>
+                <h3><%= stats.totalExams || 0 %></h3>
+                <span class="meta">Published: <%= stats.publishedExams || 0 %></span>
+            </div>
+        </div>
+
+        <div class="grid-two">
+            <div class="panel-card">
+                <div class="panel-header">
+                    <div>
+                        <p class="eyebrow">Exam Pipeline</p>
+                        <h3>Status breakdown</h3>
+                    </div>
+                </div>
+                <div class="status-pills">
+                    <% if (examStatusBreakdown.length) { %>
+                        <% examStatusBreakdown.forEach(status => { %>
+                            <div class="status-pill">
+                                <span class="status-label"><%= status.status %></span>
+                                <span class="status-value"><%= status.count %></span>
+                            </div>
                         <% }) %>
                     <% } else { %>
-                        <tr>
-                            <td colspan="5" class="empty-state">No exam activity yet.</td>
-                        </tr>
+                        <p class="empty-state">No exams created yet.</p>
                     <% } %>
-                </tbody>
-            </table>
+                </div>
+            </div>
+
+            <div class="panel-card">
+                <div class="panel-header">
+                    <div>
+                        <p class="eyebrow">Question Bank</p>
+                        <h3>Top rehearsed subjects</h3>
+                    </div>
+                </div>
+                <ul class="subject-list">
+                    <% if (topSubjects.length) { %>
+                        <% topSubjects.forEach(subject => { %>
+                            <li>
+                                <span><%= subject.subject_name || 'Untitled Subject' %></span>
+                                <span class="badge"><%= subject.question_count %> items</span>
+                            </li>
+                        <% }) %>
+                    <% } else { %>
+                        <li class="empty-state">No subjects captured yet.</li>
+                    <% } %>
+                </ul>
+            </div>
         </div>
-    </div>
-</section>
+
+        <div class="panel-card">
+            <div class="panel-header">
+                <div>
+                    <p class="eyebrow">Exams</p>
+                    <h3>Recent activity</h3>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table modern">
+                    <thead>
+                        <tr>
+                            <th>Exam Title</th>
+                            <th>Subject</th>
+                            <th>Instructor</th>
+                            <th>Status</th>
+                            <th>Window</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (recentExams.length) { %>
+                            <% recentExams.forEach(exam => { %>
+                                <tr>
+                                    <td><%= exam.title %></td>
+                                    <td><%= exam.subject_name || 'N/A' %></td>
+                                    <td><%= exam.instructor_name || 'Unassigned' %></td>
+                                    <td><span class="status-chip <%= exam.status %>"><%= exam.status %></span></td>
+                                    <td>
+                                        <% if (exam.start_date) { %>
+                                            <span><%= new Date(exam.start_date).toLocaleDateString() %> - <%= exam.end_date ? new Date(exam.end_date).toLocaleDateString() : 'Open' %></span>
+                                        <% } else { %>
+                                            <span>Not scheduled</span>
+                                        <% } %>
+                                    </td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr>
+                                <td colspan="5" class="empty-state">No exam activity yet.</td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
 
 <%- include('../partials/footer') %>

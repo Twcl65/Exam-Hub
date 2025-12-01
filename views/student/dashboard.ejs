@@ -1,110 +1,115 @@
 <%- include('../partials/header', { pageTitle: 'Student Dashboard', bodyClass: 'layout-admin', active: 'dashboard' }) %>
 <%- include('../partials/alerts') %>
 
-<section class="page-content">
-    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
-    <div class="page-header">
-        <div>
-            <p class="eyebrow">Welcome back</p>
-            <h1><%= user?.username || 'Student' %></h1>
-            <p class="page-subtitle">View your enrolled subjects, available exams, and track your progress.</p>
-        </div>
-    </div>
-
-    <div class="stats-grid">
-        <div class="stat-card navy">
-            <p>Completed Exams</p>
-            <h3><%= stats.completedExams || 0 %></h3>
-        </div>
-        <div class="stat-card navy">
-            <p>Available Exams</p>
-            <h3><%= stats.totalAvailable || 0 %></h3>
-        </div>
-        <div class="stat-card accent">
-            <p>Average Score</p>
-            <h3><%= (stats.averageScore && typeof stats.averageScore === 'number') ? stats.averageScore.toFixed(1) : '0' %>%</h3>
-        </div>
-    </div>
-
-    <% if (subjects.length > 0) { %>
-    <div class="panel-card">
-        <div class="panel-header">
+<div class="app-main">
+    <section class="page-content">
+       
+        <div class="page-header">
             <div>
-                <p class="eyebrow">Enrolled Subjects</p>
-                <h3>Your subjects</h3>
+                <p class="eyebrow">Welcome back</p>
+                <h1><%= user?.username || 'Student' %></h1>
+                <p class="page-subtitle">View your enrolled subjects, available exams, and track your progress.</p>
             </div>
         </div>
-        <div class="grid-two">
-            <% subjects.forEach(subject => { %>
-            <div class="subject-card">
-                <h4><%= subject.name %></h4>
-                <div class="subject-meta">
-                    <span><%= subject.examCount %> exam<%= subject.examCount !== 1 ? 's' : '' %></span>
-                    <span class="badge"><%= subject.completedCount %> completed</span>
+
+        <div class="stats-grid">
+            <div class="stat-card navy">
+                <p>Completed Exams</p>
+                <h3><%= stats.completedExams || 0 %></h3>
+            </div>
+            <div class="stat-card navy">
+                <p>Available Exams</p>
+                <h3><%= stats.totalAvailable || 0 %></h3>
+            </div>
+            <div class="stat-card accent">
+                <p>Average Score</p>
+                <h3><%= (stats.averageScore && typeof stats.averageScore === 'number') ? stats.averageScore.toFixed(1) : '0' %>%</h3>
+            </div>
+        </div>
+
+        <% if (subjects.length > 0) { %>
+        <div class="panel-card">
+            <div class="panel-header">
+                <div>
+                    <p class="eyebrow">Completed/Not Yet Completed Exams</p>
+                    <h3>Exam subjects</h3>
                 </div>
             </div>
-            <% }) %>
-        </div>
-    </div>
-    <% } %>
-
-    <div class="panel-card">
-        <div class="panel-header">
-            <div>
-                <p class="eyebrow">Exams</p>
-                <h3>Available exams</h3>
+            <div class="grid-two">
+                <% subjects.forEach(subject => { %>
+                <div class="subject-card">
+                    <h4><%= subject.name %></h4>
+                    <div class="subject-meta">
+                        <span><%= subject.examCount %> exam<%= subject.examCount !== 1 ? 's' : '' %></span>
+                        <span class="badge"><%= subject.completedCount %> completed</span>
+                    </div>
+                </div>
+                <% }) %>
             </div>
-            <a href="/student/exams" class="btn btn-primary">View All</a>
         </div>
-        <div class="table-responsive">
-            <table class="data-table modern">
-                <thead>
-                    <tr>
-                        <th>Exam Title</th>
-                        <th>Subject</th>
-                        <th>Instructor</th>
-                        <th>Status</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <% if (availableExams.length > 0) { %>
-                        <% availableExams.slice(0, 5).forEach(exam => { %>
-                            <tr>
-                                <td><%= exam.title %></td>
-                                <td><%= exam.subject_name || 'N/A' %></td>
-                                <td><%= exam.instructor_name || 'Unassigned' %></td>
-                                <td>
-                                    <% if (exam.exam_status === 'completed') { %>
-                                        <span class="status-chip success">Completed</span>
-                                    <% } else if (exam.exam_status === 'closed') { %>
-                                        <span class="status-chip danger">Closed</span>
-                                    <% } else if (exam.exam_status === 'scheduled') { %>
-                                        <span class="status-chip warning">Scheduled</span>
-                                    <% } else { %>
-                                        <span class="status-chip">Available</span>
-                                    <% } %>
-                                </td>
-                                <td>
-                                    <% if (exam.exam_status === 'completed') { %>
-                                        <a href="/student/scores/<%= exam.exam_id %>" class="btn btn-ghost btn-sm">View Result</a>
-                                    <% } else if (exam.exam_status === 'available') { %>
-                                        <a href="/student/exams/<%= exam.exam_id %>" class="btn btn-accent btn-sm">Take Exam</a>
-                                    <% } else { %>
-                                        <span class="text-muted">—</span>
-                                    <% } %>
-                                </td>
-                            </tr>
-                        <% }) %>
-                    <% } else { %>
+        <% } %>
+
+        <div class="panel-card">
+            <div class="panel-header">
+                <div>
+                    <p class="eyebrow">Exams</p>
+                    <h3>Available exams</h3>
+                </div>
+                <a href="/student/exams" class="btn btn-primary">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table modern">
+                    <thead>
                         <tr>
-                            <td colspan="5" class="empty-state">No exams available at the moment.</td>
+                            <th>Exam Title</th>
+                            <th>Subject</th>
+                            <th>Instructor</th>
+                            <th>Number of Items</th>
+                            <th>Status</th>
+                            <th>Action</th>
                         </tr>
-                    <% } %>
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        <% if (availableExams.length > 0) { %>
+                            <% availableExams.slice(0, 5).forEach(exam => { %>
+                                <tr>
+                                    <td><%= exam.title %></td>
+                                    <td><%= exam.subject_name || 'N/A' %></td>
+                                    <td><%= exam.instructor_name || 'Unassigned' %></td>
+                                    <td><%= exam.total_questions %></td>
+                                    <td>
+                                        <% if (exam.exam_status === 'completed') { %>
+                                            <span class="status-chip success">Completed</span>
+                                            <br><small class="text-muted">Score: <%= exam.score !== null && exam.total_questions ? exam.score / 100 * exam.total_questions : 'N/A' %>/<%= exam.total_questions || 'N/A' %></small>
+                                        <% } else if (exam.exam_status === 'closed') { %>
+                                            <span class="status-chip danger">Closed</span>
+                                        <% } else if (exam.exam_status === 'scheduled') { %>
+                                            <span class="status-chip warning">Scheduled</span>
+                                        <% } else { %>
+                                            <span class="status-chip">Available</span>
+                                        <% } %>
+                                    </td>
+                                    <td>
+                                        <% if (exam.exam_status === 'completed') { %>
+                                            <a href="/student/scores/<%= exam.exam_id %>" class="btn btn-ghost btn-sm">View Result</a>
+                                        <% } else if (exam.exam_status === 'available') { %>
+                                            <a href="/student/exams/<%= exam.exam_id %>" class="btn btn-accent btn-sm">Take Exam</a>
+                                        <% } else { %>
+                                            <span class="text-muted">—</span>
+                                        <% } %>
+                                    </td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr>
+                                <td colspan="5" class="empty-state">No exams available at the moment.</td>
+                            </tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
         </div>
-    </div>
-</section>
+    </section>
+</div>
 
 <%- include('../partials/footer') %>

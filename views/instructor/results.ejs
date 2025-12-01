@@ -1,72 +1,79 @@
 <%- include('../partials/header', { pageTitle: 'Scores & Results', bodyClass: 'layout-admin', active: 'results' }) %>
 <%- include('../partials/alerts') %>
 
-<section class="page-content">
-    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
-
-    <div class="page-header">
-        <div>
-            <p class="eyebrow">Performance</p>
-            <h1>Scores & Results</h1>
-            <p class="page-subtitle">Monitor student outcomes and drill into assessment quality.</p>
+<div class="app-main">
+    <section class="page-content">
+      
+        <div class="page-header">
+            <div>
+                <p class="eyebrow">Performance</p>
+                <h1>Scores & Results</h1>
+                <p class="page-subtitle">Monitor student outcomes and drill into assessment quality.</p>
+            </div>
+            <button class="btn btn-accent" onclick="window.print()">Download Snapshot</button>
         </div>
-        <button class="btn btn-accent" onclick="window.print()">Download Snapshot</button>
-    </div>
 
-    <form method="GET" class="table-toolbar">
-        <input type="text" name="q" class="table-search" placeholder="Search by student or exam" value="<%= search || '' %>">
-        <select name="exam" class="table-filter">
-            <option value="">All exams</option>
-            <% exams.forEach(exam => { %>
-                <option value="<%= exam.exam_id %>" <%= selectedExam == exam.exam_id ? 'selected' : '' %>><%= exam.title %></option>
-            <% }) %>
-        </select>
-        <select name="limit" class="table-filter">
-            <option value="10" <%= (pagination && pagination.limit === 10) ? 'selected' : '' %>>10 rows</option>
-            <option value="20" <%= (pagination && pagination.limit === 20) ? 'selected' : '' %>>20 rows</option>
-            <option value="50" <%= (pagination && pagination.limit === 50) ? 'selected' : '' %>>50 rows</option>
-        </select>
-        <button type="submit" class="btn btn-primary">Apply</button>
-    </form>
+        <form method="GET" class="table-toolbar">
+            <input type="text" name="q" class="table-search" placeholder="Search by student or exam" value="<%= search || '' %>">
+            <select name="exam" class="table-filter">
+                <option value="">All exams</option>
+                <% exams.forEach(exam => { %>
+                    <option value="<%= exam.exam_id %>" <%= selectedExam == exam.exam_id ? 'selected' : '' %>><%= exam.title %></option>
+                <% }) %>
+            </select>
+            <select name="limit" class="table-filter">
+                <option value="10" <%= (pagination && pagination.limit === 10) ? 'selected' : '' %>>10 rows</option>
+                <option value="20" <%= (pagination && pagination.limit === 20) ? 'selected' : '' %>>20 rows</option>
+                <option value="50" <%= (pagination && pagination.limit === 50) ? 'selected' : '' %>>50 rows</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Apply</button>
+        </form>
 
-    <div class="table-card">
-        <table class="data-table modern">
-            <thead>
-                <tr>
-                    <th>Student</th>
-                    <th>Exam</th>
-                    <th>Score</th>
-                    <th>Submitted</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                <% if (results.length) { %>
-                    <% results.forEach(result => { %>
-                        <tr>
-                            <td><%= result.student_name %></td>
-                            <td><%= result.exam_title %></td>
-                            <td><%= Number(result.score).toFixed(2) %>%</td>
-                            <td><%= new Date(result.submission_date).toLocaleString() %></td>
-                            <td>
-                                <% if (result.score >= 50) { %>
-                                    <span class="status-chip success">Passed</span>
-                                <% } else { %>
-                                    <span class="status-chip danger">Failed</span>
-                                <% } %>
-                            </td>
-                        </tr>
-                    <% }) %>
-                <% } else { %>
+        <div class="table-card">
+            <table class="data-table modern">
+                <thead>
                     <tr>
-                        <td colspan="5" class="empty-state">No exam attempts found.</td>
+                        <th>Student</th>
+                        <th>Exam</th>
+                        <th>Score</th>
+                        <th>Submitted</th>
+                        <th>Status</th>
                     </tr>
-                <% } %>
-            </tbody>
-        </table>
-    </div>
+                </thead>
+                <tbody>
+                    <% if (results.length) { %>
+                        <% results.forEach(result => { %>
+                            <tr>
+                                <td><%= result.student_name %></td>
+                                <td><%= result.exam_title %></td>
+                                <td>
+                                    <% if (result.total_questions && result.total_questions > 0) { %>
+                                        <%= ((result.score / 100) * result.total_questions).toFixed(0) %>/<%= result.total_questions %>
+                                    <% } else { %>
+                                        <%= Number(result.score).toFixed(2) %>%
+                                    <% } %>
+                                </td>
+                                <td><%= new Date(result.submission_date).toLocaleString() %></td>
+                                <td>
+                                    <% if (result.score >= 50) { %>
+                                        <span class="status-chip success">Passed</span>
+                                    <% } else { %>
+                                        <span class="status-chip danger">Failed</span>
+                                    <% } %>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="5" class="empty-state">No exam attempts found.</td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
 
-    <%- include('../partials/pagination', { pagination, search }) %>
-</section>
+        <%- include('../partials/pagination', { pagination, search }) %>
+    </section>
+</div>
 
 <%- include('../partials/footer') %>

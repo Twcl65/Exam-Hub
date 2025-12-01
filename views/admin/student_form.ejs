@@ -2,7 +2,7 @@
 <%- include('../partials/alerts') %>
 
 <section class="page-content">
-    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
+    
     <div class="form-card">
         <div class="form-header">
             <div>
@@ -18,6 +18,9 @@
             <label class="form-label" for="username">Username</label>
             <input type="text" id="username" name="username" class="input-control" value="<%= student.username || '' %>" required>
 
+            <label class="form-label" for="student_id_number">Student ID</label>
+            <input type="text" id="student_id_number" name="student_id_number" class="input-control" value="<%= student.student_id_number || '' %>" required>
+
             <% if (action === 'add') { %>
                 <label class="form-label" for="password">Temporary Password</label>
                 <input type="password" id="password" name="password" class="input-control" required>
@@ -25,11 +28,40 @@
                 <p class="form-hint">Use the reset button on the student list to issue a new password.</p>
             <% } %>
 
-            <label class="form-label" for="course">Course</label>
-            <input type="text" id="course" name="course" class="input-control" value="<%= student.course || '' %>" required>
+            <label class="form-label" for="department_id">Department</label>
+            <select id="department_id" name="department_id" class="input-control" required>
+                <option value="">Select Department</option>
+                <% if (typeof departments !== 'undefined' && departments.length) { %>
+                    <% departments.forEach(dept => { %>
+                        <option value="<%= dept.department_id %>" <%= (student.department_id == dept.department_id) ? 'selected' : '' %>>
+                            <%= dept.department_name %>
+                        </option>
+                    <% }) %>
+                <% } %>
+            </select>
 
             <label class="form-label" for="year_level">Year Level</label>
-            <input type="number" id="year_level" name="year_level" class="input-control" value="<%= student.year_level || '' %>" required min="1" max="5">
+            <select id="year_level" name="year_level" class="input-control" required>
+                <option value="">Select Year Level</option>
+                <% const years = [1, 2, 3, 4, 5]; %>
+                <% const yearLabels = ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year']; %>
+                <% years.forEach((year, index) => { %>
+                    <option value="<%= year %>" <%= (student.year_level == year) ? 'selected' : '' %>>
+                        <%= yearLabels[index] %>
+                    </option>
+                <% }) %>
+            </select>
+
+            <label class="form-label" for="section">Section</label>
+            <select id="section" name="section" class="input-control" required>
+                <option value="">Select Section</option>
+                <% const sections = ['A', 'B', 'C', 'D']; %>
+                <% sections.forEach(sec => { %>
+                    <option value="<%= sec %>" <%= (student.section == sec) ? 'selected' : '' %>>
+                        <%= sec %>
+                    </option>
+                <% }) %>
+            </select>
 
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary"><%= action === 'add' ? 'Create Student' : 'Save Changes' %></button>

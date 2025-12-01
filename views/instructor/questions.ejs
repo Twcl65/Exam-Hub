@@ -1,71 +1,74 @@
 <%- include('../partials/header', { pageTitle: 'Question Bank', bodyClass: 'layout-admin', active: 'questions' }) %>
 <%- include('../partials/alerts') %>
 
-<section class="page-content">
-    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
+<div class="app-main">
+    <section class="page-content">
+        
 
-    <div class="page-header">
-        <div>
-            <p class="eyebrow">Question Bank</p>
-            <h1>Manage Multiple Choice Questions</h1>
-            <p class="page-subtitle">Filter by exam and subject to curate your item pools.</p>
+        <div class="page-header">
+            <div>
+                <p class="eyebrow">Question Bank</p>
+                <h1>Manage Multiple Choice Questions</h1>
+                <p class="page-subtitle">Filter by exam and subject to curate your item pools.</p>
+            </div>
+            <a href="/instructor/questions/add" class="btn btn-accent" style="margin-left: 300px;">Add Question</a>
+            <a href="/instructor/questions/import" class="btn btn-secondary">Import Questions</a>
         </div>
-        <a href="/instructor/questions/add" class="btn btn-accent">Add Question</a>
-    </div>
 
-    <form method="GET" class="table-toolbar">
-        <input type="text" name="q" class="table-search" placeholder="Search question, exam, or subject" value="<%= search || '' %>">
-        <select name="exam" class="table-filter">
-            <option value="">All exams</option>
-            <% exams.forEach(option => { %>
-                <option value="<%= option.exam_id %>" <%= selectedExam == option.exam_id ? 'selected' : '' %>><%= option.title %></option>
-            <% }) %>
-        </select>
-        <select name="limit" class="table-filter">
-            <option value="10" <%= (pagination && pagination.limit === 10) ? 'selected' : '' %>>10 rows</option>
-            <option value="20" <%= (pagination && pagination.limit === 20) ? 'selected' : '' %>>20 rows</option>
-            <option value="50" <%= (pagination && pagination.limit === 50) ? 'selected' : '' %>>50 rows</option>
-        </select>
-        <button type="submit" class="btn btn-primary">Apply</button>
-    </form>
+        <form method="GET" class="table-toolbar">
+            <input type="text" name="q" class="table-search" placeholder="Search question, exam, or subject" value="<%= search || '' %>">
+            <select name="exam" class="table-filter">
+                <option value="">All exams</option>
+                <% exams.forEach(option => { %>
+                    <option value="<%= option.exam_id %>" <%= selectedExam == option.exam_id ? 'selected' : '' %>><%= option.title %></option>
+                <% }) %>
+            </select>
+            <select name="limit" class="table-filter">
+                <option value="10" <%= (pagination && pagination.limit === 10) ? 'selected' : '' %>>10 rows</option>
+                <option value="20" <%= (pagination && pagination.limit === 20) ? 'selected' : '' %>>20 rows</option>
+                <option value="50" <%= (pagination && pagination.limit === 50) ? 'selected' : '' %>>50 rows</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Apply</button>
+        </form>
 
-    <div class="table-card">
-        <table class="data-table modern">
-            <thead>
-                <tr>
-                    <th>Question</th>
-                    <th>Exam</th>
-                    <th>Subject</th>
-                    <th>Answer</th>
-                    <th class="text-end">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                <% if (questions.length) { %>
-                    <% questions.forEach(question => { %>
-                        <tr>
-                            <td><%= question.question_text %></td>
-                            <td><%= question.exam_title %></td>
-                            <td><%= question.subject_name || 'N/A' %></td>
-                            <td><span class="badge"><%= question.correct_answer %></span></td>
-                            <td class="text-end">
-                                <a href="/instructor/questions/edit/<%= question.question_id %>" class="btn btn-ghost">Edit</a>
-                                <form action="/instructor/questions/delete/<%= question.question_id %>" method="POST" class="inline-form" onsubmit="return confirm('Delete this question?');">
-                                    <button type="submit" class="btn btn-danger">Delete</button>
-                                </form>
-                            </td>
-                        </tr>
-                    <% }) %>
-                <% } else { %>
+        <div class="table-card">
+            <table class="data-table modern">
+                <thead>
                     <tr>
-                        <td colspan="5" class="empty-state">No questions found. Add items to your exams.</td>
+                        <th>Question</th>
+                        <th>Exam</th>
+                        <th>Subject</th>
+                        <th>Answer</th>
+                        <th class="text-end">Actions</th>
                     </tr>
-                <% } %>
-            </tbody>
-        </table>
-    </div>
+                </thead>
+                <tbody>
+                    <% if (questions.length) { %>
+                        <% questions.forEach(question => { %>
+                            <tr>
+                                <td><%= question.question_text %></td>
+                                <td><%= question.exam_title %></td>
+                                <td><%= question.subject_name || 'N/A' %></td>
+                                <td><span class="badge"><%= question.correct_answer %></span></td>
+                                <td class="text-end">
+                                    <a href="/instructor/questions/edit/<%= question.question_id %>" class="btn btn-ghost">Edit</a>
+                                    <form action="/instructor/questions/delete/<%= question.question_id %>" method="POST" class="inline-form" onsubmit="return confirm('Delete this question?');">
+                                        <button type="submit" class="btn btn-danger">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="5" class="empty-state">No questions found. Add items to your exams.</td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
 
-    <%- include('../partials/pagination', { pagination, search }) %>
-</section>
+        <%- include('../partials/pagination', { pagination, search }) %>
+    </section>
+</div>
 
 <%- include('../partials/footer') %>

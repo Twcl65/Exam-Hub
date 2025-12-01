@@ -13,11 +13,17 @@ const verifyToken = (req, res, next) => {
     const token = req.cookies.token || req.headers['authorization']?.split(' ')[1];
 
     if (!token) {
-        // For web routes that accept HTML, redirect to the login page.
-        if (req.accepts('html')) {
+        // Determine if this is an API request. Treat any request where the path starts
+        // with /api or contains /api- (e.g. /auth/api-login) or client explicitly
+        // requests JSON via Accept header as an API request.
+        const isApi = req.originalUrl && (req.originalUrl.startsWith('/api') || req.originalUrl.includes('/api-'))
+          || (req.get('Accept') && req.get('Accept').toLowerCase().includes('application/json'));
+
+        if (!isApi && req.accepts('html')) {
             return res.redirect('/auth/login');
         }
-        // For API routes, send a JSON error response.
+
+        // API-style response
         return res.status(401).json({ message: 'Access Token Not Found' });
     }
 
@@ -26,7 +32,7 @@ const verifyToken = (req, res, next) => {
         req.user = decoded; // Attach user data to the request object
         next();
     } catch (err) {
-        // Handle invalid token
+        // Handle invalid token - always return JSON for API requests
         return res.status(401).json({ message: 'Invalid Access Token' });
     }
 };

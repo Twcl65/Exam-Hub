@@ -2,7 +2,7 @@
 <%- include('../partials/alerts') %>
 
 <section class="page-content">
-    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
+   
     
     <div class="result-header-card">
         <div>
@@ -17,7 +17,13 @@
         </div>
         <div class="score-display <%= result.score >= 50 ? 'passed' : 'failed' %>">
             <p class="score-label">Your Score</p>
-            <h2 class="score-value"><%= result.score.toFixed(1) %>%</h2>
+            <h2 class="score-value">
+                <% if (result.total_questions && result.total_questions > 0) { %>
+                    <%= ((result.score / 100) * result.total_questions).toFixed(0) %>/<%= result.total_questions %>
+                <% } else { %>
+                    <%= result.score.toFixed(1) %>%
+                <% } %>
+            </h2>
             <span class="score-status"><%= result.score >= 50 ? 'Passed' : 'Failed' %></span>
         </div>
     </div>

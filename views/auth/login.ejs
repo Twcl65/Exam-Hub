@@ -13,223 +13,76 @@
             --navy-900: #06122a;
             --navy-700: #0a2342;
             --navy-500: #123b72;
-            --navy-100: #eef4ff;
             --ustp-yellow: #f6b73c;
-            --ustp-yellow-dark: #e79f08;
             --neutral-100: #f5f6fa;
             --neutral-200: #eaedf3;
             --neutral-400: #8a94a6;
-            --neutral-700: #2f3640;
             --danger: #e05260;
             --success: #28a745;
             --radius-md: 16px;
             --radius-sm: 10px;
-            --shadow-sm: 0 4px 18px rgba(6, 18, 42, 0.08);
-            --shadow-md: 0 12px 30px rgba(6, 18, 42, 0.12);
         }
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
             font-family: 'Inter', Arial, sans-serif;
-            background: linear-gradient(135deg, #0a2342 0%, #123b72 100%);
+            background: #111827;
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 2rem;
+            color: #0f172a; /* dark text */
         }
 
-        .auth-container {
-            width: 100%;
-            max-width: 450px;
-        }
-
-        .auth-header {
-            text-align: center;
-            margin-bottom: 2rem;
-            color: white;
-        }
-
-        .auth-header h1 {
-            font-size: 2.5rem;
-            font-weight: 700;
-            margin-bottom: 0.5rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.75rem;
-        }
-
-        .auth-header .brand-mark {
-            background: var(--ustp-yellow);
-            color: var(--navy-900);
-            padding: 0.5rem 1rem;
-            border-radius: 999px;
-            font-size: 1.5rem;
-            font-weight: 700;
-        }
-
-        .auth-header p {
-            font-size: 1rem;
-            opacity: 0.9;
-        }
+        .auth-container { width: 100%; max-width: 380px; margin: 0 auto; }
 
         .auth-card {
-            background: white;
-            border-radius: var(--radius-md);
-            padding: 2.5rem;
-            box-shadow: var(--shadow-md);
-        }
-
-        .alert {
-            padding: 1rem 1.25rem;
+            background: #ffffff;
             border-radius: var(--radius-sm);
-            margin-bottom: 1.5rem;
-            font-size: 0.9rem;
+            padding: 1.6rem;
+            width: 100%;
+            max-width: 380px;
+            min-height: 400px;
             display: flex;
-            align-items: center;
-            justify-content: space-between;
+            flex-direction: column;
+            justify-content: flex-start;
+            margin: 0 auto;
+            box-shadow: 0 6px 12px rgba(17,24,39,0.06), 0 2px 6px rgba(17,24,39,0.04), inset 0 0.5px 0 rgba(255,255,255,0.6);
+            border: 1px solid rgba(15,23,42,0.06);
         }
 
-        .alert-danger {
-            background: #fef2f2;
-            color: var(--danger);
-            border: 2px solid #fee2e2;
-        }
+        .auth-header { text-align: center; margin-bottom: 1rem; }
+        .auth-header h1 { font-size: 1.45rem; font-weight: 700; margin-bottom: 0.35rem; }
+        .auth-header p { font-size: 0.875rem; color: #6b7280; margin-bottom: 0.65rem; }
 
-        .alert-success {
-            background: #f0f9f4;
-            color: var(--success);
-            border: 2px solid #d1fae5;
-        }
+        .alert { padding: 0.8rem 1rem; border-radius: var(--radius-sm); margin-bottom: 0.9rem; display: flex; align-items: center; justify-content: space-between; font-size: 0.9rem; }
+        .alert-danger { background: #fef2f2; color: var(--danger); border: 2px solid #fee2e2; }
+        .alert-success { background: #f0f9f4; color: var(--success); border: 2px solid #d1fae5; }
+        .alert-close { background: none; border: none; font-size: 1.25rem; cursor: pointer; color: inherit; opacity: 0.7; padding: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; }
 
-        .alert-close {
-            background: none;
-            border: none;
-            font-size: 1.25rem;
-            cursor: pointer;
-            color: inherit;
-            opacity: 0.6;
-            padding: 0;
-            width: 24px;
-            height: 24px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
+        .form-group { margin-bottom: 1.1rem; }
+        .form-group label { display: block; font-weight: 600; color: #0f172a; margin-bottom: 0.35rem; font-size: 0.82rem; }
+        .form-group input { width: 100%; padding: 0.7rem 0.9rem; border: 2px solid var(--neutral-200); border-radius: var(--radius-sm); font-size: 0.95rem; border-color: rgba(230,234,239,1); background: #fff; }
+        .form-group input:focus { outline: none; border-color: var(--navy-500); box-shadow: 0 0 0 3px rgba(18,59,114,0.06); }
 
-        .alert-close:hover {
-            opacity: 1;
-        }
+        .btn-primary { width: 100%; padding: 0.7rem 1.25rem; background: #111827; color: #fff; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; margin-bottom: 0.7rem; }
+        .btn-primary:hover { filter: brightness(0.95); }
 
-        .form-group {
-            margin-bottom: 1.5rem;
-        }
+        .btn-secondary { width: 100%; padding: 0.7rem 1.25rem; background: #fff; color: #111827; border: 1px solid #e6eaf0; border-radius: 8px; font-size: 0.9rem; font-weight: 500; cursor: pointer; }
 
-        .form-group label {
-            display: block;
-            font-weight: 600;
-            color: var(--navy-700);
-            margin-bottom: 0.5rem;
-            font-size: 0.9rem;
-        }
-
-        .form-group input {
-            width: 100%;
-            padding: 0.875rem 1rem;
-            border: 2px solid var(--neutral-200);
-            border-radius: var(--radius-sm);
-            font-size: 1rem;
-            font-family: inherit;
-            transition: all 0.2s ease;
-            background: white;
-        }
-
-        .form-group input:focus {
-            outline: none;
-            border-color: var(--navy-500);
-            box-shadow: 0 0 0 3px rgba(18, 59, 114, 0.1);
-        }
-
-        .btn-primary {
-            width: 100%;
-            padding: 0.875rem 1.5rem;
-            background: var(--navy-700);
-            color: white;
-            border: none;
-            border-radius: var(--radius-sm);
-            font-size: 1rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            font-family: inherit;
-            margin-bottom: 0.75rem;
-        }
-
-        .btn-primary:hover {
-            background: var(--navy-900);
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(6, 18, 42, 0.2);
-        }
-
-        .btn-primary:active {
-            transform: translateY(0);
-        }
-
-        .btn-secondary {
-            width: 100%;
-            padding: 0.875rem 1.5rem;
-            background: var(--neutral-200);
-            color: var(--navy-700);
-            border: none;
-            border-radius: var(--radius-sm);
-            font-size: 0.9rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            font-family: inherit;
-            margin-bottom: 1rem;
-        }
-
-        .btn-secondary:hover {
-            background: var(--neutral-400);
-            color: white;
-        }
-
-        .auth-footer {
-            text-align: center;
-            margin-top: 1.5rem;
-            color: white;
-            font-size: 0.9rem;
-        }
-
-        .auth-footer a {
-            color: var(--ustp-yellow);
-            text-decoration: none;
-            font-weight: 600;
-        }
-
-        .auth-footer a:hover {
-            text-decoration: underline;
-        }
+        .auth-footer { text-align: center; margin-top: 1rem; color: #6b7280; font-size: 0.86rem; }
+        .auth-footer a { color: #111827; text-decoration: underline; font-weight: 600; }
     </style>
 </head>
 <body>
     <div class="auth-container">
-        <div class="auth-header">
-            <h1>
-                <span class="brand-mark">USTP</span>
-                Online Exam System
-            </h1>
-            <p>Sign in to your account</p>
-        </div>
-
         <div class="auth-card">
+            <div style="text-align:center;margin-bottom:1.25rem;">
+                <h2 style="margin:0;font-weight:700;color:#111827">Login to your account</h2>
+                <p style="margin-top:0.5rem;color:#6b7280">Enter your email below to login to your account</p>
+            </div>
             <% if (typeof error_msg !== 'undefined' && error_msg.length > 0) { %>
                 <div class="alert alert-danger">
                     <span><%= error_msg[0] %></span>
@@ -245,70 +98,69 @@
 
             <form action="/auth/login" method="POST" id="login-form">
                 <div class="form-group">
-                    <label for="username">Username</label>
+                    <label for="loginIdentifier">Username or Student ID</label>
                     <input 
                         type="text" 
-                        id="username" 
-                        name="username" 
+                        id="loginIdentifier" 
+                        name="loginIdentifier" 
                         autocomplete="username" 
                         required
-                        placeholder="Enter your username"
+                        placeholder="Enter your username or student ID"
                     >
                 </div>
                 <div class="form-group">
                     <label for="password">Password</label>
-                    <input 
-                        type="password" 
-                        id="password" 
-                        name="password" 
-                        autocomplete="current-password" 
-                        required
-                        placeholder="Enter your password"
-                    >
+                    <div style="position: relative;">
+                        <input 
+                            type="password" 
+                            id="password" 
+                            name="password" 
+                            autocomplete="current-password" 
+                            required
+                            placeholder="Enter your password"
+                            style="padding-right: 3rem;"
+                        >
+                        <button type="button" id="toggle-password" style="position: absolute; top: 50%; right: 1rem; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #6b7280;">
+                            <svg id="eye-icon-open" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                            <svg id="eye-icon-closed" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+                                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+                                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+                                <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+                                <line x1="2" x2="22" y1="2" y2="22"/>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
-                <button type="submit" class="btn-primary">Login</button>
-                <button type="button" class="btn-secondary" onclick="resetPassword()">Reset Password</button>
+                <button type="submit" class="btn-primary" style="background:#111827;color:#ffffff;padding:0.9rem;border-radius:8px;font-size:1rem">Login</button>
             </form>
 
-            <div class="auth-footer">
-                <p>Don't have an account? <a href="/auth/register">Register</a></p>
+            <div class="auth-footer" style="margin-top:1rem;color:#6b7280">
+                <p>Don't have an account? <a href="/auth/register" style="color:#111827;text-decoration:underline">Sign up</a></p>
             </div>
         </div>
     </div>
 
     <script>
-        async function resetPassword() {
-            const username = prompt('Please enter your username:');
-            if (!username) {
-                return;
+        const togglePassword = document.getElementById('toggle-password');
+        const passwordInput = document.getElementById('password');
+        const eyeOpen = document.getElementById('eye-icon-open');
+        const eyeClosed = document.getElementById('eye-icon-closed');
+
+        togglePassword.addEventListener('click', function () {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+
+            if (type === 'password') {
+                eyeOpen.style.display = 'block';
+                eyeClosed.style.display = 'none';
+            } else {
+                eyeOpen.style.display = 'none';
+                eyeClosed.style.display = 'block';
             }
-
-            const password = prompt('Please enter your new password:');
-            if (!password) {
-                return;
-            }
-
-            try {
-                const response = await fetch('/auth/reset-password', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ username, password }),
-                });
-
-                const result = await response.json();
-
-                if (response.ok) {
-                    alert(result.message);
-                } else {
-                    alert(`Error: ${result.message}`);
-                }
-            } catch (error) {
-                console.error('Error resetting password:', error);
-                alert('An error occurred while resetting the password.');
-            }
-        }
+        });
     </script>
 </body>
 </html>

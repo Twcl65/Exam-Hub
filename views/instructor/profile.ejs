@@ -1,49 +1,51 @@
 <%- include('../partials/header', { pageTitle: 'Instructor Profile', bodyClass: 'layout-admin', active: 'profile' }) %>
 <%- include('../partials/alerts') %>
 
-<section class="page-content">
-    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
-    <div class="grid-two">
-        <div class="form-card">
-            <div class="form-header">
-                <div>
-                    <p class="eyebrow">Profile</p>
-                    <h1>Account Details</h1>
+<div class="app-main">
+    <section class="page-content">
+       
+        <div class="grid-two">
+            <div class="form-card">
+                <div class="form-header">
+                    <div>
+                        <p class="eyebrow">Profile</p>
+                        <h1>Account Details</h1>
+                    </div>
                 </div>
+                <form action="/instructor/profile" method="POST" class="stacked-form">
+                    <label class="form-label" for="username">Username</label>
+                    <input type="text" id="username" name="username" class="input-control" value="<%= profile.username %>" required>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Save Changes</button>
+                    </div>
+                </form>
             </div>
-            <form action="/instructor/profile" method="POST" class="stacked-form">
-                <label class="form-label" for="username">Username</label>
-                <input type="text" id="username" name="username" class="input-control" value="<%= profile.username %>" required>
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">Save Changes</button>
-                </div>
-            </form>
-        </div>
 
-        <div class="form-card">
-            <div class="form-header">
-                <div>
-                    <p class="eyebrow">Security</p>
-                    <h1>Change Password</h1>
+            <div class="form-card">
+                <div class="form-header">
+                    <div>
+                        <p class="eyebrow">Security</p>
+                        <h1>Change Password</h1>
+                    </div>
                 </div>
+                <form action="/instructor/profile/password" method="POST" class="stacked-form">
+                    <label class="form-label" for="current_password">Current Password</label>
+                    <input type="password" id="current_password" name="current_password" class="input-control" required>
+
+                    <label class="form-label" for="new_password">New Password</label>
+                    <input type="password" id="new_password" name="new_password" class="input-control" required minlength="6">
+
+                    <label class="form-label" for="confirm_password">Confirm New Password</label>
+                    <input type="password" id="confirm_password" name="confirm_password" class="input-control" required minlength="6">
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Update Password</button>
+                    </div>
+                </form>
             </div>
-            <form action="/instructor/profile/password" method="POST" class="stacked-form">
-                <label class="form-label" for="current_password">Current Password</label>
-                <input type="password" id="current_password" name="current_password" class="input-control" required>
-
-                <label class="form-label" for="new_password">New Password</label>
-                <input type="password" id="new_password" name="new_password" class="input-control" required minlength="6">
-
-                <label class="form-label" for="confirm_password">Confirm New Password</label>
-                <input type="password" id="confirm_password" name="confirm_password" class="input-control" required minlength="6">
-
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">Update Password</button>
-                </div>
-            </form>
         </div>
-    </div>
-</section>
+    </section>
+</div>
 
 <%- include('../partials/footer') %>
 

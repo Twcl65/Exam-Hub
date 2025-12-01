@@ -1,77 +1,83 @@
 <%- include('../partials/header', { pageTitle: 'My Scores · Student', bodyClass: 'layout-admin', active: 'scores' }) %>
 <%- include('../partials/alerts') %>
 
-<section class="page-content">
-    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
-    <div class="page-header">
-        <div>
-            <p class="eyebrow">Results</p>
-            <h1>My Scores</h1>
-            <p class="page-subtitle">View your exam results and track your performance.</p>
+<div class="app-main">
+    <section class="page-content">
+        
+        <div class="page-header">
+            <div>
+                <p class="eyebrow">Results</p>
+                <h1>My Scores</h1>
+                <p class="page-subtitle">View your exam results and track your performance.</p>
+            </div>
         </div>
-    </div>
 
-    <div class="stats-grid">
-        <div class="stat-card navy">
-            <p>Total Exams</p>
-            <h3><%= stats.totalExams || 0 %></h3>
+        <div class="stats-grid">
+            <div class="stat-card navy">
+                <p>Total Exams</p>
+                <h3><%= stats.totalExams || 0 %></h3>
+            </div>
+            <div class="stat-card accent">
+                <p>Average Score</p>
+                <h3><%= stats.averageScore || 0 %>%</h3>
+            </div>
+            <div class="stat-card <%= stats.passedCount >= stats.totalExams / 2 ? 'success' : 'navy' %>">
+                <p>Passed</p>
+                <h3><%= stats.passedCount || 0 %></h3>
+            </div>
         </div>
-        <div class="stat-card accent">
-            <p>Average Score</p>
-            <h3><%= stats.averageScore || 0 %>%</h3>
-        </div>
-        <div class="stat-card <%= stats.passedCount >= stats.totalExams / 2 ? 'success' : 'navy' %>">
-            <p>Passed</p>
-            <h3><%= stats.passedCount || 0 %></h3>
-        </div>
-    </div>
 
-    <div class="table-card">
-        <table class="data-table modern">
-            <thead>
-                <tr>
-                    <th>Exam Title</th>
-                    <th>Subject</th>
-                    <th>Instructor</th>
-                    <th>Score</th>
-                    <th>Status</th>
-                    <th>Submitted</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                <% if (results.length > 0) { %>
-                    <% results.forEach(result => { %>
-                        <tr>
-                            <td><strong><%= result.exam_title %></strong></td>
-                            <td><%= result.subject_name || 'N/A' %></td>
-                            <td><%= result.instructor_name || 'Unassigned' %></td>
-                            <td>
-                                <strong class="<%= result.score >= 50 ? 'text-success' : 'text-danger' %>">
-                                    <%= result.score.toFixed(1) %>%
-                                </strong>
-                            </td>
-                            <td>
-                                <% if (result.score >= 50) { %>
-                                    <span class="status-chip success">Passed</span>
-                                <% } else { %>
-                                    <span class="status-chip danger">Failed</span>
-                                <% } %>
-                            </td>
-                            <td><%= new Date(result.submission_date).toLocaleDateString() %></td>
-                            <td>
-                                <a href="/student/scores/<%= result.exam_id %>" class="btn btn-ghost btn-sm">Review</a>
-                            </td>
-                        </tr>
-                    <% }) %>
-                <% } else { %>
+        <div class="table-card">
+            <table class="data-table modern">
+                <thead>
                     <tr>
-                        <td colspan="7" class="empty-state">You have not completed any exams yet.</td>
+                        <th>Exam Title</th>
+                        <th>Subject</th>
+                        <th>Instructor</th>
+                        <th>Score</th>
+                        <th>Status</th>
+                        <th>Submitted</th>
+                        <th>Action</th>
                     </tr>
-                <% } %>
-            </tbody>
-        </table>
-    </div>
-</section>
+                </thead>
+                <tbody>
+                    <% if (results.length > 0) { %>
+                        <% results.forEach(result => { %>
+                            <tr>
+                                <td><strong><%= result.exam_title %></strong></td>
+                                <td><%= result.subject_name || 'N/A' %></td>
+                                <td><%= result.instructor_name || 'Unassigned' %></td>
+                                <td>
+                                    <strong class="<%= result.score >= 50 ? 'text-success' : 'text-danger' %>">
+                                        <% if (result.total_questions && result.total_questions > 0) { %>
+                                            <%= ((result.score / 100) * result.total_questions).toFixed(0) %>/<%= result.total_questions %>
+                                        <% } else { %>
+                                            <%= result.score.toFixed(1) %>%
+                                        <% } %>
+                                    </strong>
+                                </td>
+                                <td>
+                                    <% if (result.score >= 50) { %>
+                                        <span class="status-chip success">Passed</span>
+                                    <% } else { %>
+                                        <span class="status-chip danger">Failed</span>
+                                    <% } %>
+                                </td>
+                                <td><%= new Date(result.submission_date).toLocaleDateString() %></td>
+                                <td>
+                                    <a href="/student/scores/<%= result.exam_id %>" class="btn btn-ghost btn-sm">Review</a>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="7" class="empty-state">You have not completed any exams yet.</td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
 
 <%- include('../partials/footer') %>

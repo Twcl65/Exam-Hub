@@ -46,6 +46,10 @@ app.set('views', path.join(__dirname, 'views'));
 // Static folder
 app.use(express.static(path.join(__dirname, 'public')));
 
+// API response wrapper middleware (standardize JSON responses + include token)
+const apiResponse = require('./middleware/apiResponse');
+app.use(apiResponse);
+
 // Set Content Security Policy
 app.use((req, res, next) => {
     res.setHeader(
@@ -62,6 +66,16 @@ const adminRoutes = require('./routes/adminRoutes');
 const instructorRoutes = require('./routes/instructorRoutes');
 const studentRoutes = require('./routes/studentRoutes');
 const userRoutes = require('./routes/userRoutes');
+// API-only routers
+const apiUsers = require('./routes/api/users');
+const apiStudents = require('./routes/api/students');
+const apiInstructors = require('./routes/api/instructors');
+const apiDepartments = require('./routes/api/departments');
+const apiSubjects = require('./routes/api/subjects');
+const apiExams = require('./routes/api/exams');
+const apiQuestions = require('./routes/api/questions');
+const apiAnswers = require('./routes/api/answers');
+const apiResults = require('./routes/api/results');
 const departmentRoutes = require('./routes/departmentRoutes');
 const examRoutes = require('./routes/examRoutes');
 const subjectRoutes = require('./routes/subjectRoutes');
@@ -76,15 +90,16 @@ app.use('/instructor', instructorRoutes);
 app.use('/student', studentRoutes);
 
 // API Routes
-app.use('/api/users', userRoutes);
-app.use('/api/students', userRoutes); // Assuming student routes are in userRoutes
-app.use('/api/instructors', userRoutes); // Assuming instructor routes are in userRoutes
-app.use('/api/departments', departmentRoutes);
-app.use('/api/subjects', subjectRoutes);
-app.use('/api/exams', examRoutes);
-app.use('/api/questions', questionRoutes);
-app.use('/api/answers', answerRoutes);
-app.use('/api/results', resultRoutes);
+// API-only routes (JSON endpoints)
+app.use('/api/users', apiUsers);
+app.use('/api/students', apiStudents);
+app.use('/api/instructors', apiInstructors);
+app.use('/api/departments', apiDepartments);
+app.use('/api/subjects', apiSubjects);
+app.use('/api/exams', apiExams);
+app.use('/api/questions', apiQuestions);
+app.use('/api/answers', apiAnswers);
+app.use('/api/results', apiResults);
 
 app.get('/', (req, res) => {
     res.render('auth/login');

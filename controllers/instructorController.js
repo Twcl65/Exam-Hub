@@ -1,5 +1,7 @@
 const pool = require('../config/db');
 const bcrypt = require('bcrypt');
+const path = require('path');
+const xlsx = require('xlsx');
 
 const DEFAULT_LIST_LIMIT = 10;
 const MAX_LIST_LIMIT = 50;
@@ -106,6 +108,7 @@ const getDashboard = async (req, res) => {
             SELECT 
                 u.username AS student_name,
                 es.title AS exam_title,
+                es.total_questions,
                 er.score,
                 er.submission_date
             FROM exam_results er
@@ -349,6 +352,7 @@ const getResultsPage = async (req, res) => {
             SELECT 
                 u.username AS student_name,
                 es.title AS exam_title,
+                es.total_questions,
                 er.score,
                 er.submission_date
             FROM exam_results er
@@ -390,34 +394,75 @@ const getResultsPage = async (req, res) => {
 // --- EXAM MANAGEMENT ---
 
 const showAddExamForm = async (req, res) => {
-    const [subjects] = await pool.query('SELECT * FROM subjects ORDER BY subject_name');
-    res.render('instructor/exam_form', {
-        user: req.user,
-        active: 'exams',
-        action: 'add',
-        exam: {},
-        subjects: subjects,
-        breadcrumbs: [
-            { name: 'Dashboard', link: '/instructor/dashboard' },
-            { name: 'Exams', link: '/instructor/exams' },
-            { name: 'Create Exam' }
-        ]
-    });
+    try {
+        const instructorId = await getInstructorId(req.user.userId);
+        if (!instructorId) {
+            req.flash('error_msg', 'Could not identify your instructor profile.');
+            return res.redirect('/instructor/dashboard');
+        }
+
+        const [instructorData] = await pool.query('SELECT i.department_id, d.department_name FROM instructors i JOIN departments d ON i.department_id = d.department_id WHERE i.instructor_id = ?', [instructorId]);
+        if (!instructorData.length || !instructorData[0].department_id) {
+            req.flash('error_msg', 'You are not assigned to a department. Please contact an administrator.');
+            return res.render('instructor/exam_form', {
+                user: req.user,
+                active: 'exams',
+                action: 'add',
+                exam: {},
+                subjects: [],
+                departmentName: null,
+                breadcrumbs: [
+                    { name: 'Dashboard', link: '/instructor/dashboard' },
+                    { name: 'Exams', link: '/instructor/exams' },
+                    { name: 'Create Exam' }
+                ]
+            });
+        }
+
+        const departmentId = instructorData[0].department_id;
+        const departmentName = instructorData[0].department_name;
+        const [subjects] = await pool.query('SELECT * FROM subjects WHERE department_id = ? ORDER BY subject_name', [departmentId]);
+
+        res.render('instructor/exam_form', {
+            user: req.user,
+            active: 'exams',
+            action: 'add',
+            exam: {},
+            subjects: subjects,
+            departmentName: departmentName,
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/instructor/dashboard' },
+                { name: 'Exams', link: '/instructor/exams' },
+                { name: 'Create Exam' }
+            ]
+        });
+    } catch (error) {
+        console.error('showAddExamForm error:', error);
+        req.flash('error_msg', 'There was an error loading the exam creation form.');
+        res.redirect('/instructor/dashboard');
+    }
 };
 
 const addExam = async (req, res) => {
-    const { title, description, subject_id, time_limit, start_date, end_date, randomize_questions } = req.body;
+    const { title, description, subject_id, time_limit, start_date, end_date, randomize_questions, year_level, section, total_questions } = req.body;
     const instructorId = await getInstructorId(req.user.userId);
 
-    if (!title || !subject_id || !time_limit) { // Basic validation
-        req.flash('error_msg', 'Title, Subject, and Time Limit are required.');
+    if (!title || !subject_id || !time_limit || !year_level || !section || total_questions === undefined || total_questions < 0) { // Basic validation
+        req.flash('error_msg', 'Title, Subject, Time Limit, Year Level, Section, and Total Questions (non-negative) are required.');
         return res.redirect('/instructor/exams/add');
     }
 
     try {
+        const [instructorData] = await pool.query('SELECT department_id FROM instructors WHERE instructor_id = ?', [instructorId]);
+        if (!instructorData.length || !instructorData[0].department_id) {
+            req.flash('error_msg', 'Instructor department not found.');
+            return res.redirect('/instructor/exams/add');
+        }
+        const departmentId = instructorData[0].department_id;
+
         await pool.query(
-            'INSERT INTO exam_sets (title, description, subject_id, time_limit, instructor_id, start_date, end_date, randomize_questions) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-            [title, description, subject_id, time_limit, instructorId, start_date || null, end_date || null, !!randomize_questions]
+            'INSERT INTO exam_sets (title, description, subject_id, time_limit, instructor_id, start_date, end_date, randomize_questions, department_id, year_level, section, total_questions) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [title, description, subject_id, time_limit, instructorId, start_date || null, end_date || null, !!randomize_questions, departmentId, year_level, section, total_questions]
         );
         req.flash('success_msg', 'Exam created successfully. You can now add questions.');
         res.redirect('/instructor/exams');
@@ -429,44 +474,60 @@ const addExam = async (req, res) => {
 };
 
 const showEditExamForm = async (req, res) => {
-    const { id } = req.params;
-    const instructorId = await getInstructorId(req.user.userId);
+    try {
+        const { id } = req.params;
+        const instructorId = await getInstructorId(req.user.userId);
 
-    const [exams] = await pool.query('SELECT * FROM exam_sets WHERE exam_id = ? AND instructor_id = ?', [id, instructorId]);
-    if (exams.length === 0) {
-        req.flash('error_msg', 'Exam not found or you do not have permission to edit it.');
-        return res.redirect('/instructor/exams');
+        const [exams] = await pool.query('SELECT es.*, es.section, d.department_name FROM exam_sets es JOIN departments d ON es.department_id = d.department_id WHERE es.exam_id = ? AND es.instructor_id = ?', [id, instructorId]);
+        if (exams.length === 0) {
+            req.flash('error_msg', 'Exam not found or you do not have permission to edit it.');
+            return res.redirect('/instructor/exams');
+        }
+
+        const [instructor] = await pool.query('SELECT department_id FROM instructors WHERE instructor_id = ?', [instructorId]);
+        const departmentId = instructor.length ? instructor[0].department_id : null;
+
+        let subjects = [];
+        if (departmentId) {
+            [subjects] = await pool.query('SELECT * FROM subjects WHERE department_id = ? ORDER BY subject_name', [departmentId]);
+        } else {
+            req.flash('error_msg', 'You are not assigned to a department; cannot determine subject list.');
+        }
+
+        res.render('instructor/exam_form', {
+            user: req.user,
+            active: 'exams',
+            action: 'edit',
+            exam: exams[0],
+            subjects: subjects,
+            departmentName: exams[0].department_name, // Pass department name for display
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/instructor/dashboard' },
+                { name: 'Exams', link: '/instructor/exams' },
+                { name: 'Edit Exam' }
+            ]
+        });
+    } catch (error) {
+        console.error('showEditExamForm error:', error);
+        req.flash('error_msg', 'There was an error loading the exam editing form.');
+        res.redirect('/instructor/exams');
     }
-
-    const [subjects] = await pool.query('SELECT * FROM subjects ORDER BY subject_name');
-    res.render('instructor/exam_form', {
-        user: req.user,
-        active: 'exams',
-        action: 'edit',
-        exam: exams[0],
-        subjects: subjects,
-        breadcrumbs: [
-            { name: 'Dashboard', link: '/instructor/dashboard' },
-            { name: 'Exams', link: '/instructor/exams' },
-            { name: 'Edit Exam' }
-        ]
-    });
 };
 
 const editExam = async (req, res) => {
     const { id } = req.params;
-    const { title, description, subject_id, time_limit, status, start_date, end_date, randomize_questions } = req.body;
+    const { title, description, subject_id, time_limit, status, start_date, end_date, randomize_questions, year_level, section, total_questions } = req.body;
     const instructorId = await getInstructorId(req.user.userId);
 
-    if (!title || !subject_id || !time_limit) { // Basic validation
-        req.flash('error_msg', 'Title, Subject, and Time Limit are required.');
+    if (!title || !subject_id || !time_limit || !year_level || !section || total_questions === undefined || total_questions < 0) { // Basic validation
+        req.flash('error_msg', 'Title, Subject, Time Limit, Year Level, Section, and Total Questions (non-negative) are required.');
         return res.redirect(`/instructor/exams/edit/${id}`);
     }
 
     try {
         await pool.query(
-            'UPDATE exam_sets SET title = ?, description = ?, subject_id = ?, time_limit = ?, status = ?, start_date = ?, end_date = ?, randomize_questions = ? WHERE exam_id = ? AND instructor_id = ?',
-            [title, description, subject_id, time_limit, status, start_date || null, end_date || null, !!randomize_questions, id, instructorId]
+            'UPDATE exam_sets SET title = ?, description = ?, subject_id = ?, time_limit = ?, status = ?, start_date = ?, end_date = ?, randomize_questions = ?, year_level = ?, section = ?, total_questions = ? WHERE exam_id = ? AND instructor_id = ?',
+            [title, description, subject_id, time_limit, status, start_date || null, end_date || null, !!randomize_questions, year_level, section, total_questions, id, instructorId]
         );
         req.flash('success_msg', 'Exam updated successfully.');
         res.redirect('/instructor/exams');
@@ -502,6 +563,109 @@ const showAddQuestionForm = async (req, res) => {
             { name: 'Add Question' }
         ]
     });
+};
+
+const showImportForm = async (req, res) => {
+    try {
+        const instructorId = await getInstructorId(req.user.userId);
+        if (!instructorId) {
+            req.flash('error_msg', 'Could not identify your instructor profile.');
+            return res.redirect('/instructor/dashboard');
+        }
+
+        const [exams] = await pool.query('SELECT exam_id, title FROM exam_sets WHERE instructor_id = ? ORDER BY title', [instructorId]);
+
+        res.render('instructor/question_import', {
+            pageTitle: 'Import Questions',
+            user: req.user,
+            active: 'questions',
+            exams: exams,
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/instructor/dashboard' },
+                { name: 'Question Bank', link: '/instructor/questions' },
+                { name: 'Import Questions' }
+            ]
+        });
+    } catch (error) {
+        console.error('showImportForm error:', error);
+        req.flash('error_msg', 'There was an error loading the import form.');
+        res.redirect('/instructor/questions');
+    }
+};
+
+const importQuestions = async (req, res) => {
+    const { exam_id } = req.body;
+    const file = req.file;
+
+    if (!file || !exam_id) {
+        req.flash('error_msg', 'Please select an exam and upload a file.');
+        return res.redirect('/instructor/questions/import');
+    }
+
+    try {
+        let workbook;
+        if (path.extname(file.originalname).toLowerCase() === '.csv') {
+            const fileContent = file.buffer.toString('utf8');
+            workbook = xlsx.read(fileContent, { type: 'string' });
+        } else {
+            workbook = xlsx.read(file.buffer, { type: 'buffer' });
+        }
+
+        const sheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[sheetName];
+        const jsonData = xlsx.utils.sheet_to_json(worksheet);
+
+        if (!Array.isArray(jsonData) || jsonData.length === 0) {
+            req.flash('error_msg', 'The uploaded file is empty or in an invalid format.');
+            return res.redirect('/instructor/questions/import');
+        }
+
+        const questionData = jsonData.map((row, index) => {
+            const question_text = String(row.question_text === 0 ? '0' : row.question_text || '');
+            const choice_a = String(row.choice_a === 0 ? '0' : row.choice_a || '');
+            const choice_b = String(row.choice_b === 0 ? '0' : row.choice_b || '');
+            const choice_c = String(row.choice_c === 0 ? '0' : row.choice_c || '');
+            const choice_d = String(row.choice_d === 0 ? '0' : row.choice_d || '');
+            const correct_answer = String(row.correct_answer === 0 ? '0' : row.correct_answer || '').toUpperCase();
+
+            const requiredFields = {
+                question_text,
+                choice_a,
+                choice_b,
+                choice_c,
+                choice_d,
+                correct_answer
+            };
+
+            for (const field in requiredFields) {
+                // Check if the field is explicitly null, undefined, or an empty string after trimming
+                // This handles cases where numeric 0 might be interpreted as empty
+                if (requiredFields[field] === null || requiredFields[field] === undefined || (typeof requiredFields[field] === 'string' && requiredFields[field].trim() === '')) {
+                    throw new Error(`Missing required column '${field}' in row ${index + 2}. (Row ${index + 1} in your spreadsheet, accounting for 0-based index and header row.)`);
+                }
+            }
+            if (!['A', 'B', 'C', 'D'].includes(correct_answer)) {
+                 throw new Error(`Invalid correct_answer value "${correct_answer}" in row ${index + 2}. It must be A, B, C, or D.`);
+            }
+
+            return [exam_id, question_text, choice_a, choice_b, choice_c, choice_d, correct_answer];
+        });
+
+        if (questionData.length > 0) {
+            await pool.query(
+                'INSERT INTO questions (exam_id, question_text, choice_a, choice_b, choice_c, choice_d, correct_answer) VALUES ?',
+                [questionData]
+            );
+        }
+
+        req.flash('success_msg', `${questionData.length} questions imported successfully.`);
+        res.redirect(`/instructor/questions?exam=${exam_id}`);
+
+    } catch (error) {
+        console.error('importQuestions error:', error);
+        req.flash('error_msg', `Failed to import questions: ${error.message}`);
+        res.redirect('/instructor/questions/import');
+    }
 };
 
 const addQuestion = async (req, res) => {
@@ -882,7 +1046,9 @@ module.exports = {
     editExam,
     deleteExam, // For instructors to delete their own exams
     showAddQuestionForm,
+    showImportForm,
     addQuestion,
+    importQuestions,
     showEditQuestionForm,
     editQuestion,
     deleteQuestion,

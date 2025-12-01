@@ -140,6 +140,7 @@ const listDepartments = async (req, res) => {
             [...params, limit, offset]
         );
         res.render('admin/departments', {
+            user: req.user,
             active: 'departments',
             departments,
             search,
@@ -158,6 +159,7 @@ const listDepartments = async (req, res) => {
 
 const showAddDepartmentForm = (req, res) => {
     res.render('admin/department_form', {
+        user: req.user,
         active: 'departments',
         action: 'add',
         department: {},
@@ -195,6 +197,7 @@ const showEditDepartmentForm = async (req, res) => {
             return res.redirect('/admin/departments');
         }
         res.render('admin/department_form', {
+            user: req.user,
             active: 'departments',
             action: 'edit',
             department: departments[0],
@@ -269,6 +272,7 @@ const listSubjects = async (req, res) => {
             [...searchFilter.params, limit, offset]
         );
         res.render('admin/subjects', {
+            user: req.user,
             active: 'subjects',
             subjects,
             search,
@@ -289,6 +293,7 @@ const showAddSubjectForm = async (req, res) => {
     try {
         const [departments] = await pool.query('SELECT * FROM departments ORDER BY department_name');
         res.render('admin/subject_form', {
+            user: req.user,
             active: 'subjects',
             action: 'add',
             subject: {},
@@ -333,6 +338,7 @@ const showEditSubjectForm = async (req, res) => {
         }
         const [departments] = await pool.query('SELECT * FROM departments ORDER BY department_name');
         res.render('admin/subject_form', {
+            user: req.user,
             active: 'subjects',
             action: 'edit',
             subject: subjects[0],
@@ -409,6 +415,7 @@ const listInstructors = async (req, res) => {
             [...searchFilter.params, limit, offset]
         );
         res.render('admin/instructors', {
+            user: req.user,
             active: 'instructors',
             instructors,
             search,
@@ -429,6 +436,7 @@ const showAddInstructorForm = async (req, res) => {
     try {
         const [departments] = await pool.query('SELECT * FROM departments ORDER BY department_name');
         res.render('admin/instructor_form', {
+            user: req.user,
             active: 'instructors',
             action: 'add',
             instructor: {},
@@ -499,6 +507,7 @@ const showEditInstructorForm = async (req, res) => {
         }
         const [departments] = await pool.query('SELECT * FROM departments ORDER BY department_name');
         res.render('admin/instructor_form', {
+            user: req.user,
             active: 'instructors',
             action: 'edit',
             instructor: instructors[0],
@@ -580,27 +589,30 @@ const resetInstructorPassword = async (req, res) => {
 const listStudents = async (req, res) => {
     const { search, page, limit, offset } = parseListParams(req.query);
     try {
-        const searchFilter = buildSearchFilter(search, ['u.username', 's.course', 'CAST(s.year_level AS CHAR)']);
+        const searchFilter = buildSearchFilter(search, ['u.username', 'd.department_name', 'CAST(s.year_level AS CHAR)', 's.student_id_number', 's.section']);
         const whereClause = searchFilter.clause ? `WHERE ${searchFilter.clause}` : '';
 
         const [[countRow]] = await pool.query(
             `SELECT COUNT(*) AS total
              FROM students s
              JOIN users u ON s.user_id = u.user_id
+             LEFT JOIN departments d ON s.department_id = d.department_id
              ${whereClause}`,
             searchFilter.params
         );
 
         const [students] = await pool.query(
-            `SELECT s.student_id, u.username, s.course, s.year_level, u.user_id
+            `SELECT s.student_id, u.username, d.department_name, s.year_level, s.section, u.user_id, s.student_id_number
              FROM students s
              JOIN users u ON s.user_id = u.user_id
+             LEFT JOIN departments d ON s.department_id = d.department_id
              ${whereClause}
              ORDER BY u.username
              LIMIT ? OFFSET ?`,
             [...searchFilter.params, limit, offset]
         );
         res.render('admin/students', {
+            user: req.user,
             active: 'students',
             students,
             search,
@@ -617,23 +629,32 @@ const listStudents = async (req, res) => {
     }
 };
 
-const showAddStudentForm = (req, res) => {
-    res.render('admin/student_form', {
-        active: 'students',
-        action: 'add',
-        student: {},
-        breadcrumbs: [
-            { name: 'Dashboard', link: '/admin/dashboard' },
-            { name: 'Students', link: '/admin/students' },
-            { name: 'Add Student' }
-        ]
-    });
+const showAddStudentForm = async (req, res) => {
+    try {
+        const [departments] = await pool.query('SELECT * FROM departments ORDER BY department_name');
+        res.render('admin/student_form', {
+            user: req.user,
+            active: 'students',
+            action: 'add',
+            student: {},
+            departments,
+            breadcrumbs: [
+                { name: 'Dashboard', link: '/admin/dashboard' },
+                { name: 'Students', link: '/admin/students' },
+                { name: 'Add Student' }
+            ]
+        });
+    } catch (error) {
+        console.error(error);
+        req.flash('error_msg', 'Server error.');
+        res.redirect('/admin/students');
+    }
 };
 
 const addStudent = async (req, res) => {
-    const { username, password, course, year_level } = req.body;
-    if (!username || !password || !course || !year_level) {
-        req.flash('error_msg', 'All fields are required.');
+    const { username, password, student_id_number, department_id, year_level, section } = req.body;
+    if (!username || !password || !student_id_number || !department_id || !year_level || !section) {
+        req.flash('error_msg', 'All fields (Username, Password, Student ID, Department, Year Level, Section) are required.');
         return res.redirect('/admin/students/add');
     }
 
@@ -649,8 +670,8 @@ const addStudent = async (req, res) => {
         const newUserId = userResult.insertId;
 
         await connection.query(
-            'INSERT INTO students (user_id, course, year_level) VALUES (?, ?, ?)',
-            [newUserId, course, year_level]
+            'INSERT INTO students (user_id, student_id_number, department_id, year_level, section) VALUES (?, ?, ?, ?, ?)',
+            [newUserId, student_id_number, department_id, year_level, section]
         );
 
         await connection.commit();
@@ -660,7 +681,11 @@ const addStudent = async (req, res) => {
     } catch (error) {
         await connection.rollback();
         console.error(error);
-        req.flash('error_msg', 'Could not add student. Username may already exist.');
+        if (error.code === 'ER_DUP_ENTRY') {
+            req.flash('error_msg', 'Could not add student. Username or Student ID may already exist.');
+        } else {
+            req.flash('error_msg', 'Could not add student.');
+        }
         res.redirect('/admin/students');
     } finally {
         connection.release();
@@ -671,9 +696,10 @@ const showEditStudentForm = async (req, res) => {
     try {
         const { id } = req.params; // student_id
         const query = `
-            SELECT s.student_id, s.course, s.year_level, u.username, u.user_id
+            SELECT s.student_id, s.student_id_number, s.department_id, d.department_name, s.year_level, s.section, u.username, u.user_id
             FROM students s
             JOIN users u ON s.user_id = u.user_id
+            LEFT JOIN departments d ON s.department_id = d.department_id
             WHERE s.student_id = ?
         `;
         const [students] = await pool.query(query, [id]);
@@ -681,10 +707,13 @@ const showEditStudentForm = async (req, res) => {
             req.flash('error_msg', 'Student not found.');
             return res.redirect('/admin/students');
         }
+        const [departments] = await pool.query('SELECT * FROM departments ORDER BY department_name');
         res.render('admin/student_form', {
+            user: req.user,
             active: 'students',
             action: 'edit',
             student: students[0],
+            departments,
             breadcrumbs: [
                 { name: 'Dashboard', link: '/admin/dashboard' },
                 { name: 'Students', link: '/admin/students' },
@@ -700,15 +729,15 @@ const showEditStudentForm = async (req, res) => {
 
 const editStudent = async (req, res) => {
     const { id } = req.params; // student_id
-    const { username, course, year_level, user_id } = req.body;
+    const { username, department_id, year_level, section, user_id } = req.body; // user_id is from hidden input in form
     try {
-        if (!username || !course || !year_level) {
-            req.flash('error_msg', 'All fields are required.');
+        if (!username || !department_id || !year_level || !section) {
+            req.flash('error_msg', 'Username, department, year level, and section are required.');
             return res.redirect(`/admin/students/edit/${id}`);
         }
         
         await pool.query('UPDATE users SET username = ? WHERE user_id = ?', [username, user_id]);
-        await pool.query('UPDATE students SET course = ?, year_level = ? WHERE student_id = ?', [course, year_level, id]);
+        await pool.query('UPDATE students SET department_id = ?, year_level = ?, section = ? WHERE student_id = ?', [department_id, year_level, section, id]);
 
         req.flash('success_msg', 'Student updated successfully.');
         res.redirect('/admin/students');
@@ -775,6 +804,7 @@ const getResultsPage = async (req, res) => {
             `SELECT 
                 u.username AS student_name,
                 es.title AS exam_title,
+                es.total_questions,
                 er.score,
                 er.student_id,
                 er.exam_id,

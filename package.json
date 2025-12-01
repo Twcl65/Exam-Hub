@@ -1,12 +1,11 @@
 {
-  "name": "online-exam-ustp-websystem",
+  "name": "USTP-Exam-Hub",
   "version": "1.0.0",
-  "description": "Online Exam System for USTP",
+  "description": "USTP Exam Hub",
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
-    "dev": "nodemon app.js",
-    "test": "node test/auth.test.js"
+    "dev": "nodemon app.js"
   },
   "keywords": [],
   "author": "",
@@ -20,7 +19,9 @@
     "express": "^5.1.0",
     "express-session": "^1.18.2",
     "jsonwebtoken": "^9.0.2",
-    "mysql2": "^3.15.3"
+    "multer": "^1.4.5-lts.1",
+    "mysql2": "^3.15.3",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "axios": "^1.13.2",

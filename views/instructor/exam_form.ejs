@@ -2,7 +2,7 @@
 <%- include('../partials/alerts') %>
 
 <section class="page-content">
-    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
+   
     <div class="form-card">
         <div class="form-header">
             <div>
@@ -14,6 +14,34 @@
         <form action="/instructor/exams/<%= action === 'add' ? 'add' : 'edit/' + exam.exam_id %>" method="POST" class="stacked-form">
             <label class="form-label" for="title">Exam Title</label>
             <input type="text" id="title" name="title" class="input-control" value="<%= exam.title || '' %>" required>
+
+            <div class="grid-two">
+                <div>
+                    <label class="form-label" for="department_name">Department</label>
+                    <input type="text" id="department_name" class="input-control" value="<%= departmentName || '' %>" readonly>
+                </div>
+                <div>
+                    <label class="form-label" for="year_level">Year Level</label>
+                    <select id="year_level" name="year_level" class="input-control" required>
+                        <option value="">Select Year Level</option>
+                        <% for (let i = 1; i <= 5; i++) { %>
+                            <option value="<%= i %>" <%= exam.year_level === i ? 'selected' : '' %>>Year <%= i %></option>
+                        <% } %>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label" for="section">Section</label>
+                    <select id="section" name="section" class="input-control" required>
+                        <option value="">Select Section</option>
+                        <% const sections = ['A', 'B', 'C', 'D', 'ALL']; %>
+                        <% sections.forEach(sec => { %>
+                            <option value="<%= sec %>" <%= exam.section === sec ? 'selected' : '' %>>
+                                <%= sec %>
+                            </option>
+                        <% }) %>
+                    </select>
+                </div>
+            </div>
 
             <label class="form-label" for="description">Description</label>
             <textarea id="description" name="description" rows="3" class="input-control"><%= exam.description || '' %></textarea>
@@ -33,6 +61,10 @@
                 <div>
                     <label class="form-label" for="time_limit">Time Limit (minutes)</label>
                     <input type="number" id="time_limit" name="time_limit" class="input-control" value="<%= exam.time_limit || 60 %>" required min="1">
+                </div>
+                <div>
+                    <label class="form-label" for="total_questions">Total Questions</label>
+                    <input type="number" id="total_questions" name="total_questions" class="input-control" value="<%= exam.total_questions || 0 %>" required min="0">
                 </div>
             </div>
 

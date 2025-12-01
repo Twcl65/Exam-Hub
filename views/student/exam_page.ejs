@@ -2,7 +2,7 @@
 <%- include('../partials/alerts') %>
 
 <section class="page-content">
-    <%- include('../partials/breadcrumbs', { breadcrumbs }) %>
+  
     
     <div class="exam-header-card">
         <div>
@@ -27,7 +27,31 @@
         </div>
     </div>
 
-    <form id="exam-form">
+    <!-- Start confirmation modal shown first (single dialog containing details) -->
+    <div id="start-modal" class="modal-overlay">
+        <div class="modal-card">
+            <h2>Ready to take this exam?</h2>
+            <p>Before starting, make sure you are prepared and won't leave this page during the test.</p>
+
+            <div class="exam-modal-details">
+                <h3><%= exam.title %></h3>
+                <% if (exam.description) { %>
+                    <p><strong>Description:</strong> <%= exam.description %></p>
+                <% } %>
+                <p><strong>Subject:</strong> <%= exam.subject_name || 'N/A' %></p>
+                <p><strong>Instructor:</strong> <%= exam.instructor_name || 'Unassigned' %></p>
+                <p><strong>Questions:</strong> <%= questions.length %></p>
+                <p><strong>Time limit:</strong> <%= exam.time_limit %> minutes</p>
+            </div>
+
+            <div class="modal-actions">
+                <button id="modal-cancel" class="btn btn-ghost">Cancel</button>
+                <button id="modal-start" class="btn btn-accent btn-lg">Start Exam</button>
+            </div>
+        </div>
+    </div>
+
+    <form id="exam-form" style="display:none;">
         <div id="questions-container">
             <% questions.forEach((question, index) => { %>
                 <div class="question-card" data-question-id="<%= question.question_id %>">
@@ -111,10 +135,6 @@ document.addEventListener('DOMContentLoaded', () => {
         timeRemaining--;
     };
 
-    // Start timer
-    timerInterval = setInterval(updateTimer, 1000);
-    updateTimer();
-
     // Save answer to localStorage
     const saveAnswerLocal = (questionId, answer) => {
         const key = `exam_${exam.exam_id}_q_${questionId}`;
@@ -164,26 +184,44 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    // Start autosave interval (every 30 seconds)
-    autosaveInterval = setInterval(autosaveToServer, 30000);
+    // Timer / autosave start only when the student begins the exam
+    let examStarted = false;
 
-    // Listen for answer changes
-    document.querySelectorAll('input[type="radio"]').forEach(radio => {
-        radio.addEventListener('change', (e) => {
-            const questionId = e.target.name.split('_')[1];
-            const answer = e.target.value;
-            saveAnswerLocal(questionId, answer);
-            
-            // Update visual state
-            document.querySelectorAll(`.choice-option`).forEach(opt => {
-                opt.classList.remove('selected');
+    const startExam = () => {
+        if (examStarted) return;
+        examStarted = true;
+
+        // reveal form content
+        document.getElementById('exam-form').style.display = '';
+        document.getElementById('start-modal').style.display = 'none';
+
+        // start timer and autosave
+        timerInterval = setInterval(updateTimer, 1000);
+        updateTimer();
+        autosaveInterval = setInterval(autosaveToServer, 30000);
+
+        // listen for changes (ensure listeners are active)
+        document.querySelectorAll('input[type="radio"]').forEach(radio => {
+            radio.addEventListener('change', (e) => {
+                const questionId = e.target.name.split('_')[1];
+                const answer = e.target.value;
+                saveAnswerLocal(questionId, answer);
+                document.querySelectorAll(`.choice-option`).forEach(opt => opt.classList.remove('selected'));
+                e.target.closest('.choice-option').classList.add('selected');
+                autosaveToServer();
             });
-            e.target.closest('.choice-option').classList.add('selected');
-
-            // Trigger immediate autosave
-            autosaveToServer();
         });
-    });
+
+        // warn before leaving
+        window.addEventListener('beforeunload', (e) => {
+            if (!isSubmitting) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+    };
+
+    // (listeners for radio changes are attached when the exam actually starts)
 
     // Submit exam
     const submitExam = async () => {
@@ -251,12 +289,22 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Warn before leaving
-    window.addEventListener('beforeunload', (e) => {
-        if (!isSubmitting) {
-            e.preventDefault();
-            e.returnValue = '';
-        }
-    });
+    // beforeunload added when exam starts
+    // Modal behavior
+    const modal = document.getElementById('start-modal');
+    const modalCancel = document.getElementById('modal-cancel');
+    const modalStart = document.getElementById('modal-start');
+
+    if (modalCancel) {
+        modalCancel.addEventListener('click', () => {
+            // cancel: go back to exams list
+            window.location.href = '/student/exams';
+        });
+    }
+
+    if (modalStart) {
+        modalStart.addEventListener('click', () => startExam());
+    }
 });
 </script>
 
@@ -399,6 +447,28 @@ document.addEventListener('DOMContentLoaded', () => {
     border-color: var(--navy-700);
     background: var(--navy-100);
 }
+
+/* start modal styling */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+}
+.modal-card {
+    background: white;
+    padding: 2rem;
+    border-radius: var(--radius-md);
+    min-width: 320px;
+    max-width: 760px;
+    box-shadow: var(--shadow-lg);
+}
+.modal-card h2 { margin-top: 0; }
+.modal-actions { display:flex; gap:1rem; justify-content:flex-end; margin-top:1.25rem; }
+
 
 .choice-option input[type="radio"] {
     margin-right: 0.75rem;

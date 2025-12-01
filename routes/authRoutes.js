@@ -19,7 +19,4 @@ router.post('/api-login', authController.apiLogin);
 router.get('/verify', verifyToken, authController.verify);
 
 
-router.post('/reset-password', authController.resetPassword);
-
-
 module.exports = router;

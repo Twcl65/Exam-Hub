@@ -1,0 +1,63 @@
+<%- include('../partials/header', { pageTitle: 'Import Questions', bodyClass: 'layout-admin', active: 'questions' }) %>
+<%- include('../partials/alerts') %>
+
+<section class="page-content">
+
+    <div class="form-card">
+        <div class="form-header">
+            <div>
+                <p class="eyebrow">Question Bank</p>
+                <h1>Import Questions</h1>
+                <p class="page-subtitle">Upload an Excel or CSV file to add multiple questions.</p>
+            </div>
+        </div>
+        <form action="/instructor/questions/import" method="POST" enctype="multipart/form-data" class="stacked-form" novalidate>
+                                <div class="mb-4">
+                                    <label for="exam_id" class="form-label">Select Target Exam</label>
+                                    <select id="exam_id" name="exam_id" class="input-control" required>
+                                        <option value="" disabled selected>Choose an exam to add questions to...</option>
+                                        <% exams.forEach(exam => { %>
+                                            <option value="<%= exam.exam_id %>"><%= exam.title %></option>
+                                        <% }); %>
+                                    </select>
+                                    <div class="invalid-feedback">
+                                        Please select an exam.
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-4">
+                                    <label for="questions_file" class="form-label">Upload Questions File</label>
+                                    <input type="file" id="questions_file" name="questions_file" accept=".xlsx, .xls, .csv" class="input-control" required>
+                                    <div class="invalid-feedback">
+                                        Please select a file to upload.
+                                    </div>
+                                </div>
+                                
+                                <div class="form-info-block">
+                                    <h5 class="alert-heading"><i class="bi bi-info-circle-fill"></i> File Format Instructions</h5>
+                                    <p>Your file must be an Excel (.xlsx, .xls) or CSV (.csv) document. It requires the following columns:</p>
+                                    <ul>
+                                        <li><code>question_text</code></li>
+                                        <li><code>choice_a</code></li>
+                                        <li><code>choice_b</code></li>
+                                        <li><code>choice_c</code></li>
+                                        <li><code>choice_d</code></li>
+                                        <li><code>correct_answer</code> (must be a single letter: A, B, C, or D)</li>
+                                    </ul>
+                                    <hr>
+                                    <p class="mb-0">
+                                        <a href="/questions_template.csv" class="btn btn-ghost" download><i class="bi bi-download"></i> Download the template file</a> to ensure your format is correct.
+                                    </p>
+                                </div>
+
+                                <div class="form-actions">
+                                    <a href="/instructor/questions" class="btn btn-ghost">Cancel</a>
+                                    <button type="submit" class="btn btn-primary">
+                                        Import Questions
+                                    </button>
+                                </div>
+            </form>
+    </div>
+</section>
+
+<%- include('../partials/footer') %>
